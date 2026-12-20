@@ -160,7 +160,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 </main>
 
 <dialog id="dlg"><form method="dialog" id="frm" onsubmit="return false"></form></dialog>
-<datalist id="locs"></datalist>
+<datalist id="locs"></datalist><datalist id="typesDl"></datalist>
 <div id="print"></div>
 
 <script>
@@ -209,6 +209,11 @@ const curSel=(v)=>`<div><label>العملة</label><select name="cur">${curOpts(
 
 function assignee(t){if(t.supplier){const s=byId('suppliers',t.supplier);return (s?s.name:'مورد')+(t.extDriver?' — '+t.extDriver:'')}const d=byId('drivers',t.driver);return d?d.name:'<span style="color:var(--bad)">غير معيّن</span>'}
 function vehLabel(t){const v=byId('vehicles',t.vehicle);return v?`${v.type} ${v.plate}`:(t.vtype||'')}
+const drvName=t=>{const d=byId('drivers',t.driver);if(d)return esc(d.name);const n=(t.extDriver||'').replace(/[+\d\s\-]{7,}/g,' ').replace(/[—-]\s*$/,'').trim();return n?esc(n):'<span style="color:var(--bad)">غير معيّن</span>'};
+const drvPhone=t=>byId('drivers',t.driver)?.phone||((t.extDriver||'').match(/[+\d][\d\s\-]{6,}/)||[''])[0].trim();
+const plateOf=t=>t.plate||byId('vehicles',t.vehicle)?.plate||'';
+function typeKey(txt,create){txt=(txt||'').trim();if(!txt)return '';const x=D.lists.types.find(y=>y.ar===txt||y.en===txt);if(x)return x.k;if(!create)return '';const k='c'+uid();D.lists.types.push({k,ar:txt,en:txt});applyLists();return k}
+const typeFld=v=>`<div><label>نوع الخدمة (اختر أو اكتب)</label><input name="typeTxt" list="typesDl" value="${esc(TYPES[v]||'')}" autocomplete="off"></div>`;
 function route(t){return `${esc(t.from)} ← ${esc(t.to)}`}
 
 function conflicts(){const out=[];const act=D.trips.filter(t=>!['canc','done','ns'].includes(t.status)&&t.date&&t.time);
@@ -252,7 +257,7 @@ function sel(n,l,o,v){return `<div><label>${l}</label><select name="${n}">${Obje
 function openTrip(id){const t=id?byId('trips',id):{type:'arr',status:'new',date:today(),pax:1,currency:'SAR'};
  $('frm').innerHTML=`<h3>${id?'تعديل رحلة #'+t.no:'رحلة جديدة'}</h3>
 <div class="grid">
-${sel('type','نوع الخدمة',visTypes(t.type),t.type)}${sel('status','الحالة',STATUS,t.status)}
+${typeFld(t.type)}${sel('status','الحالة',STATUS,t.status)}
 ${fld('date','تاريخ التشغيل (من)',t.date,'date')}${fld('date_to','إلى تاريخ',t.date_to,'date')}${fld('time','الوقت',t.time,'time')}
 ${fld('dur','المدة المتوقعة (دقيقة)',t.dur||'','number')}${fld('flight','رقم رحلة الطيران',t.flight)}
 ${fld('pax_name','اسم العميل / رئيس المجموعة',t.pax_name)}${fld('phone','جوال العميل',t.phone,'tel')}
@@ -263,7 +268,7 @@ ${fld('from','من (موقع الاستلام)',t.from,'text','class="full"')}${
 <div><label>سائق الشركة</label><select name="driver">${opts('drivers',t.driver,x=>x.name)}</select></div>
 <div><label>مركبة الشركة</label><select name="vehicle">${opts('vehicles',t.vehicle,x=>x.type+' '+x.plate+' ('+x.cap+')')}</select></div>
 <div><label>أو مورد خارجي</label><select name="supplier">${opts('suppliers',t.supplier,x=>x.name)}</select></div>
-${fld('extDriver','سائق المورد وجواله',t.extDriver)}
+${fld('extDriver','اسم السائق وجواله',t.extDriver)}${fld('plate','رقم لوحة السيارة',t.plate)}
 ${fld('cost','التكلفة',t.cost,'number')}${fld('price','سعر البيع',t.price,'number')}${curSel(t.cur)}
 ${sel('paid','التحصيل',{no:'غير محصل',yes:'محصل',credit:'آجل على الشركة'},t.paid||'no')}
 ${fld('signboard','الاسم على لوحة الاستقبال',t.signboard)}
@@ -274,7 +279,7 @@ ${t.log?`<p class="muted">السجل: ${t.log.map(l=>l.at+' '+STATUS[l.s]).join(
 <button class="btn g" type="button" onclick="$('dlg').close()">إلغاء</button><button class="btn" type="button" onclick="saveTrip('${id||''}')">حفظ</button></div>`;
  locList();$('dlg').showModal()}
 
-function formData(f=$('frm')){return Object.fromEntries(new FormData(f))}
+function formData(f=$('frm')){const o=Object.fromEntries(new FormData(f));if('typeTxt' in o){o.type=typeKey(o.typeTxt,1);delete o.typeTxt}return o}
 
 let IM='car';
 const nextV=()=>'VCH-'+new Date().getFullYear()+'-'+String((D.vseq||0)+1).padStart(4,'0');
@@ -284,7 +289,7 @@ function buildIssue(t={}){IM=t.mode||'car';
  $('iPresets').innerHTML=presets().map((p,i)=>`<div class="preset" onclick="usePreset(${i})"><b>${esc(p.from)} ← ${esc(p.to)}</b><span class="muted">${esc(p.vtype||'')} • ${p.pax||''} راكب — اضغط للتعبئة</span></div>`).join('')||'<span class="muted">القوالب السريعة تظهر هنا تلقائياً من أكثر المسارات تكراراً.</span>';
  $('iForm').innerHTML=`
 <div class="card"><div class="bar" style="justify-content:space-between"><h3 style="margin:0">1. نوع النقل والمركبة</h3><div class="seg"><button type="button" id="mCar" onclick="setMode('car')">نقل خاص (سيارة)</button><button type="button" id="mBus" onclick="setMode('bus')">نقل جماعي (باص)</button></div></div>
-<div class="grid">${sel('type','نوع الخدمة',visTypes(t.type),t.type||'arr')}<div><label>فئة المركبة</label><select name="vtype" id="iVt"></select></div>
+<div class="grid">${typeFld(t.type||'arr')}<div><label>فئة المركبة</label><select name="vtype" id="iVt"></select></div>
 <div class="bus"><label>نوع الحجز</label><select name="scope">${['حجز باص كامل (تشارتر)','مقاعد محددة ضمن رحلة'].map(x=>`<option ${x===t.scope?'selected':''}>${x}</option>`).join('')}</select></div>
 ${fld('pax','عدد الركاب / المقاعد',t.pax||1,'number')}${fld('bags','عدد الحقائب',t.bags,'number','class="car"')}</div></div>
 <div class="card"><h3 style="margin-top:0">2. المسار والموعد</h3><div class="grid">${fld('from','نقطة الانطلاق',t.from,'text','class="full"')}${fld('to','الوجهة النهائية',t.to,'text','class="full"')}
@@ -298,7 +303,7 @@ ${fld('pax_name','اسم المسافر / المجموعة',t.pax_name)}${fld('p
 <div><label>سائق الشركة</label><select name="driver">${opts('drivers',t.driver,x=>x.name)}</select></div>
 <div><label>مركبة الشركة</label><select name="vehicle">${opts('vehicles',t.vehicle,x=>x.type+' '+x.plate+' ('+x.cap+')')}</select></div>
 <div><label>أو مورد خارجي</label><select name="supplier">${opts('suppliers',t.supplier,x=>x.name)}</select></div>
-${fld('extDriver','سائق المورد وجواله',t.extDriver)}${fld('price','إجمالي الفوتشر',t.price,'number')}${curSel(t.cur)}${fld('cost','التكلفة',t.cost,'number')}
+${fld('extDriver','اسم السائق وجواله',t.extDriver)}${fld('plate','رقم لوحة السيارة',t.plate)}${fld('price','إجمالي الفوتشر',t.price,'number')}${curSel(t.cur)}${fld('cost','التكلفة',t.cost,'number')}
 ${fld('notes','تعليمات الاستقبال والملاحظات',t.notes,'text','class="full"')}</div></div>`;
  $('iForm').oninput=$('iForm').onchange=syncIssue;locList();setMode(IM,t.vtype)}
 function setMode(m,vt){const cur=vt||$('iVt').value;IM=m;$('mCar').classList.toggle('on',m==='car');$('mBus').classList.toggle('on',m==='bus');
@@ -309,7 +314,7 @@ const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 function repDates(f){if(!f.rep||!f.until||f.until<f.date)return [f.date];const out=[],d=new Date(f.date+'T00:00'),end=new Date(f.until+'T00:00');
  const days=f.rep==='w'?(f.wd.length?f.wd.map(Number):[d.getDay()]):null;
  while(d<=end&&out.length<366){if(!days||days.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out}
-function issueData(){const fd=new FormData($('iForm')),f=Object.fromEntries(fd);f.wd=fd.getAll('wd');if(f.rep)f.date_to='';f.mode=IM;if(IM==='car')delete f.scope;else delete f.bags;return f}
+function issueData(){const fd=new FormData($('iForm')),f=Object.fromEntries(fd);f.wd=fd.getAll('wd');if(f.rep)f.date_to='';f.typeTxt=(f.typeTxt||'').trim();f.type=typeKey(f.typeTxt);f.mode=IM;if(IM==='car')delete f.scope;else delete f.bags;return f}
 function syncIssue(){const f=issueData();
  document.querySelectorAll('#iForm .once').forEach(e=>e.style.display=f.rep?'none':'');if(f.rep)f.date_to='';
  $('iDays').textContent=f.date_to?(f.date_to<f.date?' تاريخ (إلى) قبل (من)!':` المدة: ${dayCount(f)} أيام`):'';
@@ -320,7 +325,7 @@ function syncIssue(){const f=issueData();
  $('iChk').innerHTML=f.driver&&f.supplier?'<span class="chip bad">اختر سائق الشركة أو مورد خارجي، مو الاثنين</span>':c.length?`<span class="chip bad">تعارض مع رحلة #${c[0].no} الساعة ${c[0].time}</span>`:over?`<span class="chip bad">الركاب أكثر من سعة المركبة (${v.cap})</span>`:(f.driver||f.supplier)?'<span class="chip ok">المركبة متاحة • لا يوجد تعارض</span>':'<span class="chip w">ما تم تعيين سائق بعد</span>';
  if(!num(f.price))$('iChk').innerHTML+=' <span class="chip bad">ما تم إدخال قيمة الفوتشر</span>';
  $('iPrev').innerHTML=voucherCard({...f,vch:nextV()},true)}
-function issueVoucher(){const f=issueData();
+function issueVoucher(){const f=issueData();if(!f.typeTxt){alert('اكتب أو اختر نوع الخدمة');return}if(!f.type)f.type=typeKey(f.typeTxt,1);delete f.typeTxt;
  if(!num(f.price)&&!confirm('قيمة الفوتشر فاضية أو صفر. تبي تصدره كذا؟'))return;
  if(f.date_to&&f.date_to<f.date){alert('تاريخ (إلى) لازم يكون بعد تاريخ (من)');return}
  if(!f.pax_name||!f.date||!f.from||!f.to){alert('اسم العميل والتاريخ ونقطة الانطلاق والوجهة مطلوبة');return}
@@ -336,10 +341,11 @@ ${made.length>1?`<button class="btn s" onclick="printSeries('${series}')">طبا
 function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=qrcode(0,'M');q.addData(`${t.vch}|${t.date}|${t.time||''}|PAX ${t.pax||0}|${money(t.price,t.cur)}`);q.make();return q.createSvgTag(2,0)}
 function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype);
  return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فوتشر خدمة نقل معتمد','Transfer Service Voucher')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر • Issued'}</span></div></div>
-<div class="vc-b"><div class="strip"><div><span class="lbl">${bus?'نقل جماعي (باص)'+(t.scope?' • '+esc(t.scope):''):'نقل خاص (سيارة)'} • ${TYPES[t.type]||''}<span class="en">${bus?'Group Transfer (Coach)':'Private Transfer (Car)'} • ${TYPES_EN[t.type]||''}</span></span><b>${esc(t.vtype||'—')}</b></div><b style="color:var(--p)">${t.pax||0} ${bus?'مقعد':'راكب'} / ${t.pax||0} PAX${!bus&&t.bags?' • '+t.bags+' حقائب / bags':''}</b></div>
+<div class="vc-b"><div class="strip"><div><span class="lbl">${bus?'نقل جماعي (باص)'+(t.scope?' • '+esc(t.scope):''):'نقل خاص (سيارة)'} • ${TYPES[t.type]||esc(t.typeTxt||'')}<span class="en">${bus?'Group Transfer (Coach)':'Private Transfer (Car)'} • ${TYPES_EN[t.type]||''}</span></span><b>${esc(t.vtype||'—')}</b></div><b style="color:var(--p)">${t.pax||0} ${bus?'مقعد':'راكب'} / ${t.pax||0} PAX${!bus&&t.bags?' • '+t.bags+' حقائب / bags':''}</b></div>
 <div><span class="lbl" style="color:var(--p)">● ${L('نقطة الانطلاق','Pick-up')}</span><b>${esc(t.from||'—')}</b></div><div><span class="lbl" style="color:var(--p2)">● ${L('الوجهة النهائية','Drop-off')}</span><b>${esc(t.to||'—')}</b></div>
 <div class="g2"><div><span class="lbl">${L('التاريخ والوقت','Date & Time')}</span><b class="mono">${dateRange(t)} • ${t.time||'—'}</b>${multi(t)?`<div class="muted">${dayCount(t)} أيام / days</div>`:''}</div><div><span class="lbl">${L('رقم الرحلة / المرجع','Flight / Ref.')}</span><b class="mono">${esc(t.flight||t.ref||'—')}</b></div>
-<div><span class="lbl">${L('العميل / المجموعة','Guest / Group')}</span><b>${esc(t.pax_name||'—')}</b>${t.phone?`<div class="mono muted">${esc(t.phone)}</div>`:''}</div><div><span class="lbl">${L('المورد والسائق','Supplier & Driver')}</span>${assignee(t)}${vehLabel(t)&&t.vehicle?`<div class="muted">${vehLabel(t)}</div>`:''}</div></div>
+<div><span class="lbl">${L('العميل / المجموعة','Guest / Group')}</span><b>${esc(t.pax_name||'—')}</b>${t.phone?`<div class="mono muted">${esc(t.phone)}</div>`:''}</div><div><span class="lbl">${L('السائق','Driver')}</span><b>${drvName(t)}</b>${drvPhone(t)?`<div class="mono muted">${esc(drvPhone(t))}</div>`:''}${t.supplier?`<div class="muted">${esc(byId('suppliers',t.supplier)?.name||'')}</div>`:''}</div></div>
+<div class="g2"><div><span class="lbl">${L('رقم لوحة السيارة','Plate No.')}</span><b class="mono">${esc(plateOf(t)||'—')}</b></div><div><span class="lbl">${L('المركبة','Vehicle')}</span><b>${esc(byId('vehicles',t.vehicle)?.type||t.vtype||'—')}</b></div></div>
 <div><span class="lbl">${L('تعليمات التشغيل','Instructions')}</span>${esc(t.notes||'لا توجد ملاحظات إضافية')}</div>
 <div class="vc-tot"><span>${L('القيمة الإجمالية للخدمة','Total Amount')}</span><b class="mono">${money(t.price,t.cur)}</b></div>
 <div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div></div></div>
@@ -446,7 +452,7 @@ const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||'l
 
 function defLists(){return {types:Object.keys(DEF_TYPES).map(k=>({k,ar:DEF_TYPES[k],en:DEF_TYPES_EN[k]})),locs:[...new Set([...(D.settings.hotels||[]),...HOTELS,...LOCS])],cars:[...DEF_CARS],buses:[...DEF_BUSES]}}
 function applyLists(){TYPES={};TYPES_EN={};D.lists.types.forEach(x=>{TYPES[x.k]=x.ar;TYPES_EN[x.k]=x.en||x.ar});CARS=D.lists.cars;BUSES=D.lists.buses;VTYPES=[...CARS,...BUSES];
- $('fy').innerHTML='<option value="">كل الأنواع</option>'+D.lists.types.map(x=>`<option value="${x.k}">${esc(x.ar)}</option>`).join('')}
+ $('typesDl').innerHTML=D.lists.types.filter(x=>!x.hide).map(x=>`<option value="${esc(x.ar)}">`).join('');$('fy').innerHTML='<option value="">كل الأنواع</option>'+D.lists.types.map(x=>`<option value="${x.k}">${esc(x.ar)}</option>`).join('')}
 const visTypes=v=>Object.fromEntries(D.lists.types.filter(x=>!x.hide||x.k===v).map(x=>[x.k,x.ar]));
 function renderTypes(){$('lTypes').innerHTML=tbl(['الاسم بالعربي','الاسم بالإنجليزي (يطلع في الفوتشر)','عدد الرحلات',''],D.lists.types.map((x,i)=>`<tr${x.hide?' style="opacity:.5"':''}><td><input data-i="${i}" data-f="ar" value="${esc(x.ar)}"></td><td><input data-i="${i}" data-f="en" dir="ltr" value="${esc(x.en)}"></td><td>${D.trips.filter(t=>t.type===x.k).length}</td><td><button class="btn s g" onclick="togType(${i})">${x.hide?'إظهار':'إخفاء'}</button></td></tr>`))}
 function renderLists(){renderTypes();$('lLocs').value=D.lists.locs.join('\n');$('lCars').value=D.lists.cars.join('\n');$('lBuses').value=D.lists.buses.join('\n')}
