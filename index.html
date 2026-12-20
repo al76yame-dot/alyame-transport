@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>اليامي - عمليات النقل</title>
+<title>إيمجن ترافل مصر - عمليات النقل</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="lib/qrcode.min.js"></script>
 <style>
-:root{--p:#004337;--p2:#904D00;--bg:#f4f6f8;--c:#fff;--b:#dde3e8;--t:#1f2933;--m:#6b7785;--ok:#2d8a4e;--warn:#c98a00;--bad:#c0392b}
+:root{--p:#0d1b2a;--p2:#d98e00;--bg:#f4f6f8;--c:#fff;--b:#dde3e8;--t:#1f2933;--m:#6b7785;--ok:#2d8a4e;--warn:#c98a00;--bad:#c0392b}
 *{box-sizing:border-box}h1,h2,h3{font-family:Cairo,Tahoma,sans-serif}body{margin:0;font-family:Tajawal,Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--t);font-size:14px}
 header{background:var(--p);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 header h1{font-size:18px;margin:0}nav{display:flex;gap:4px;flex-wrap:wrap}
@@ -44,7 +44,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 .chip{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px}.chip.ok{background:#95f8a7;color:#00210a}.chip.bad{background:#ffdad6;color:#93000a}.chip.w{background:#ffdcc3;color:#2f1500}
 .vc{background:#fff;border:1px solid var(--b);border-radius:10px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .vc-h{background:var(--p);color:#fff;padding:16px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.vc-h small{color:#8ed2bf}.vc-h h2{margin:2px 0 0;font-size:18px}
+.vc-h small{color:#f5c04a}.vc-h h2{margin:2px 0 0;font-size:18px}
 .mono{font-family:Consolas,monospace;direction:ltr;unicode-bidi:isolate}
 .vc-b{padding:16px;display:flex;flex-direction:column;gap:12px}
 .strip,.qr{background:#fcf2eb;border:1px solid var(--b);border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -138,7 +138,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <label class="btn g">استرجاع نسخة<input type="file" accept=".json" class="hide" onchange="restore(this)"></label></div>
 <div class="card"><h3 style="margin-top:0">بيانات الشركة على السند</h3>
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
-<label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">حذف الشعار</button></div>
+<label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">الشعار الافتراضي</button></div>
 <div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>جوال العمليات</label><input id="sPh"></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
@@ -154,7 +154,8 @@ const CARS=['سيدان','سيدان تنفيذية','SUV عائلي','فان VI
 const BUSES=['هايس 12 راكب','كوستر 18-22 راكب','ميني باص 28 راكب','باص سياحي 45-50 راكب'];
 const VTYPES=[...CARS,...BUSES];
 const KEY='alyame_transport_v1';
-let D=JSON.parse(localStorage.getItem(KEY)||'null')||{trips:[],vehicles:[],drivers:[],suppliers:[],seq:1000,settings:{co:'اليامي للسفر والسياحة',ph:'',days:30}};
+let D=JSON.parse(localStorage.getItem(KEY)||'null')||{trips:[],vehicles:[],drivers:[],suppliers:[],seq:1000,settings:{co:'إيمجن ترافل مصر',ph:'',days:30}};
+if(D.settings.co==='اليامي للسفر والسياحة')D.settings.co='إيمجن ترافل مصر';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -377,10 +378,10 @@ function dl(c,n,t){const a=document.createElement('a');a.href=URL.createObjectUR
 function backup(){dl(JSON.stringify(D),`transport-backup-${today()}.json`,'application/json')}
 function restore(i){const r=new FileReader();r.onload=()=>{if(confirm('استبدال كل البيانات الحالية بالنسخة؟')){D=JSON.parse(r.result);save();render()}};r.readAsText(i.files[0])}
 function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;
- const l=D.settings.logo;[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
+ const l=D.settings.logo||'logo.png';[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
 function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
 function setLogo(inp){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render()};im.src=r.result};r.readAsDataURL(inp.files[0])}
-const logoTag=()=>D.settings.logo?`<img src="${D.settings.logo}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
+const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||new URL('logo.png',location.href).href}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
 
 Object.entries(STATUS).forEach(([k,v])=>$('fs').add(new Option(v,k)));Object.entries(TYPES).forEach(([k,v])=>$('fy').add(new Option(v,k)));
 render();
