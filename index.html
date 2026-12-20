@@ -61,7 +61,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 </head>
 <body>
 <header>
-<h1>اليامي للسفر — عمليات النقل</h1>
+<img id="hLogo" alt="" style="height:38px;background:#fff;border-radius:6px;padding:3px;display:none"><h1 id="hTitle">اليامي للسفر — عمليات النقل</h1>
 <nav id="nav">
 <button data-v="dash" class="on">لوحة اليوم</button>
 <button data-v="issue">إصدار فوتشر</button>
@@ -137,6 +137,8 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <button class="btn" onclick="backup()">تنزيل نسخة احتياطية</button>
 <label class="btn g">استرجاع نسخة<input type="file" accept=".json" class="hide" onchange="restore(this)"></label></div>
 <div class="card"><h3 style="margin-top:0">بيانات الشركة على السند</h3>
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
+<label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">حذف الشعار</button></div>
 <div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>جوال العمليات</label><input id="sPh"></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
@@ -277,7 +279,7 @@ function issueVoucher(){const f=issueData();
 <button class="btn s" onclick="voucher('${t.id}')">طباعة / PDF</button><button class="btn s o" onclick="receipt('${t.id}')">إيصال استلام</button><button class="btn s" style="background:#25d366" onclick="waClient('${t.id}')">واتساب للعميل</button><button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب للسائق</button><button class="btn s g" onclick="$('iDone').innerHTML='';syncIssue()">فوتشر جديد</button></div>`}
 function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=qrcode(0,'M');q.addData(`${t.vch}|${t.date}|${t.time||''}|PAX ${t.pax||0}|${num(t.price)} SAR`);q.make();return q.createSvgTag(2,0)}
 function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype);
- return `<div class="vc"><div class="vc-h"><div><small>فوتشر خدمة نقل معتمد</small><h2>${esc(D.settings.co)}</h2></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر • '+STATUS[t.status]}</span></div></div>
+ return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>فوتشر خدمة نقل معتمد</small><h2>${esc(D.settings.co)}</h2></div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر • '+STATUS[t.status]}</span></div></div>
 <div class="vc-b"><div class="strip"><div><span class="lbl">${bus?'نقل جماعي (باص)'+(t.scope?' • '+esc(t.scope):''):'نقل خاص (سيارة)'} • ${TYPES[t.type]||''}</span><b>${esc(t.vtype||'—')}</b></div><b style="color:var(--p)">${t.pax||0} ${bus?'مقعد':'راكب'}${!bus&&t.bags?' • '+t.bags+' حقائب':''}</b></div>
 <div><span class="lbl" style="color:var(--p)">● نقطة الانطلاق</span><b>${esc(t.from||'—')}</b></div><div><span class="lbl" style="color:var(--p2)">● الوجهة النهائية</span><b>${esc(t.to||'—')}</b></div>
 <div class="g2"><div><span class="lbl">التاريخ والوقت</span><b class="mono">${t.date||'—'} • ${t.time||'—'}</b></div><div><span class="lbl">رقم الرحلة / المرجع</span><b class="mono">${esc(t.flight||t.ref||'—')}</b></div>
@@ -343,7 +345,7 @@ function saveRcpt(id){const t=byId('trips',id),f=formData();if(!num(f.amt)){aler
 function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),credit=r.method.startsWith('آجل');
  const q=window.qrcode?(()=>{const x=qrcode(0,'M');x.addData(`${r.no}|${t.vch||''}|${r.amt} SAR|${t.date}`);x.make();return x.createSvgTag(2,0)})():'';
  const row=(a,b)=>b?`<tr><td class="lbl" style="width:38%">${a}</td><td><b>${esc(b)}</b></td></tr>`:'';
- return `<div class="vc"><div class="vc-h"><div><small>إيصال استلام — خدمة نقل</small><h2>${esc(D.settings.co)}</h2></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل':'مدفوع'}</span></div></div>
+ return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>إيصال استلام — خدمة نقل</small><h2>${esc(D.settings.co)}</h2></div></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل':'مدفوع'}</span></div></div>
 <div class="vc-b"><div class="qr"><div><span class="lbl">استلمنا من</span><b>${esc(r.from)}</b><span class="lbl" style="margin-top:6px">طريقة الدفع</span><b>${esc(r.method)}${r.tref?' — <span class="mono">'+esc(r.tref)+'</span>':''}</b></div>
 <div style="text-align:left"><span class="lbl">المبلغ المستلم</span><span class="price mono">${r.amt.toLocaleString()} SAR</span><span class="lbl mono">${r.at}</span></div></div>
 <b>بيانات خدمة النقل</b><table style="font-size:13px">
@@ -374,8 +376,11 @@ function exportCSV(){const h=['رقم','التاريخ','الوقت','النوع
 function dl(c,n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click()}
 function backup(){dl(JSON.stringify(D),`transport-backup-${today()}.json`,'application/json')}
 function restore(i){const r=new FileReader();r.onload=()=>{if(confirm('استبدال كل البيانات الحالية بالنسخة؟')){D=JSON.parse(r.result);save();render()}};r.readAsText(i.files[0])}
-function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days}
-function saveSettings(){D.settings={co:$('sCo').value,ph:$('sPh').value,days:num($('sDays').value)||30};save();alert('تم الحفظ')}
+function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;
+ const l=D.settings.logo;[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
+function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
+function setLogo(inp){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render()};im.src=r.result};r.readAsDataURL(inp.files[0])}
+const logoTag=()=>D.settings.logo?`<img src="${D.settings.logo}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
 
 Object.entries(STATUS).forEach(([k,v])=>$('fs').add(new Option(v,k)));Object.entries(TYPES).forEach(([k,v])=>$('fy').add(new Option(v,k)));
 render();
