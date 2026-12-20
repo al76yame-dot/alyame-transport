@@ -53,10 +53,15 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 .qr .code{background:#fff;border:1px solid var(--b);padding:4px;line-height:0}
 .price{font-size:22px;font-weight:700;color:var(--p)}
 .vc-f{padding:10px 16px;border-top:1px solid var(--b);font-size:12px;color:var(--m);display:flex;justify-content:space-between;background:#fcf2eb}
-#print .vc{max-width:720px;margin:auto;break-inside:avoid}#print .vc+.vc{break-before:page;margin-top:20px}
-.vc .en{display:block;direction:ltr;font-size:11px;color:var(--m);font-weight:400}.vc-h .en{color:#f5c04a}.vc-h h2 .en{font-size:13px;color:#fff}
+#print .vc{max-width:720px;margin:auto}#print .vc+.vc{break-before:page;margin-top:20px}
+.vc .en{direction:ltr;unicode-bidi:isolate;font-size:11px;color:var(--m);font-weight:400;margin-inline-start:4px}.vc-h .en{color:#f5c04a}.vc-h h2 .en{font-size:13px;color:#fff;display:block;margin:0}
+.vc-tot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border:2px solid var(--p2);border-radius:8px;padding:8px 14px;background:#fff8e6}
+.vc-tot b{font-size:20px;color:var(--p)}
+.vc-h,.strip,.qr{flex-wrap:wrap}
 #print{display:none}
-@media print{header,main,dialog{display:none!important}#print{display:block}body{background:#fff}#print table{font-size:12px}#print th,#print td{border:1px solid #999}}
+@page{size:A4;margin:10mm}
+@media print{header,main,dialog{display:none!important}#print{display:block}body{background:#fff;font-size:13px}#print table{font-size:12px}#print th,#print td{border:1px solid #999}
+#print .vc-b{padding:10px 14px;gap:7px}#print .g2{padding:6px 0;gap:6px}#print .vc-h{padding:10px 14px}#print .strip,#print .qr{padding:6px 10px}#print .price{font-size:18px}}
 .vch{border:2px solid var(--p);padding:20px;border-radius:8px;max-width:700px;margin:auto}.vch h2{color:var(--p);margin-top:0}.vch td{border:0!important;padding:5px}
 </style>
 </head>
@@ -325,7 +330,8 @@ function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vt
 <div class="g2"><div><span class="lbl">${L('التاريخ والوقت','Date & Time')}</span><b class="mono">${t.date||'—'} • ${t.time||'—'}</b></div><div><span class="lbl">${L('رقم الرحلة / المرجع','Flight / Ref.')}</span><b class="mono">${esc(t.flight||t.ref||'—')}</b></div>
 <div><span class="lbl">${L('العميل / المجموعة','Guest / Group')}</span><b>${esc(t.pax_name||'—')}</b>${t.phone?`<div class="mono muted">${esc(t.phone)}</div>`:''}</div><div><span class="lbl">${L('المورد والسائق','Supplier & Driver')}</span>${assignee(t)}${vehLabel(t)&&t.vehicle?`<div class="muted">${vehLabel(t)}</div>`:''}</div></div>
 <div><span class="lbl">${L('تعليمات التشغيل','Instructions')}</span>${esc(t.notes||'لا توجد ملاحظات إضافية')}</div>
-<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div><div style="text-align:left"><span class="lbl">${L('القيمة المعتمدة','Total')}</span><span class="price mono">${money(t.price,t.cur)}</span></div></div></div>
+<div class="vc-tot"><span>${L('القيمة الإجمالية للخدمة','Total Amount')}</span><b class="mono">${money(t.price,t.cur)}</b></div>
+<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div></div></div>
 <div class="vc-f"><span>${L('العمليات','Operations')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${esc(t.company||'')}</span></div></div>`}
 function printHTML(h){$('print').innerHTML=h;window.print()}
 const seriesTrips=s=>D.trips.filter(t=>t.series===s).sort(sortT);
@@ -393,6 +399,7 @@ function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.v
  return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('إيصال استلام — خدمة نقل','Payment Receipt — Transfer Service')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل / On Account':'مدفوع / Paid'}</span></div></div>
 <div class="vc-b"><div class="qr"><div><span class="lbl">${L('استلمنا من','Received from')}</span><b>${esc(r.from)}</b><span class="lbl" style="margin-top:6px">${L('طريقة الدفع','Payment method')}</span><b>${esc(r.method)} / ${METHODS_EN[r.method]||''}${r.tref?' — <span class="mono">'+esc(r.tref)+'</span>':''}</b></div>
 <div style="text-align:left"><span class="lbl">${L('المبلغ المستلم','Amount received')}</span><span class="price mono">${money(r.amt,r.cur||t.cur)}</span><span class="lbl mono">${r.at}</span></div></div>
+<div class="vc-tot"><span>${L('المبلغ المستلم','Amount Received')}</span><b class="mono">${money(r.amt,r.cur||t.cur)}</b></div>
 <b>${L('بيانات خدمة النقل','Service details')}</b><table style="font-size:13px">
 ${row('نوع الخدمة','Service',TYPES[t.type]+' / '+(TYPES_EN[t.type]||''))}${row('رقم الفوتشر / الرحلة','Voucher / Trip No.',(t.vch||'')+' / #'+t.no)}${row('اسم المسافر / المجموعة','Guest / Group',t.pax_name)}${row('جوال العميل','Mobile',t.phone)}${row('الشركة / رقم الحجز','Agency / Booking Ref.',[t.company,t.ref].filter(Boolean).join(' / '))}
 ${row('المركبة','Vehicle',(bus?'باص':'سيارة')+' — '+(t.vtype||'')+(t.scope?' — '+t.scope:''))}${row('عدد الركاب / الحقائب','PAX / Bags',(t.pax||0)+(t.bags?' / '+t.bags:''))}
