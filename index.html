@@ -54,6 +54,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 .price{font-size:22px;font-weight:700;color:var(--p)}
 .vc-f{padding:10px 16px;border-top:1px solid var(--b);font-size:12px;color:var(--m);display:flex;justify-content:space-between;background:#fcf2eb}
 #print .vc{max-width:720px;margin:auto}
+.vc .en{display:block;direction:ltr;font-size:11px;color:var(--m);font-weight:400}.vc-h .en{color:#f5c04a}.vc-h h2 .en{font-size:13px;color:#fff}
 #print{display:none}
 @media print{header,main,dialog{display:none!important}#print{display:block}body{background:#fff}#print table{font-size:12px}#print th,#print td{border:1px solid #999}}
 .vch{border:2px solid var(--p);padding:20px;border-radius:8px;max-width:700px;margin:auto}.vch h2{color:var(--p);margin-top:0}.vch td{border:0!important;padding:5px}
@@ -139,22 +140,34 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <div class="card"><h3 style="margin-top:0">بيانات الشركة على السند</h3>
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
 <label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">الشعار الافتراضي</button></div>
-<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>جوال العمليات</label><input id="sPh"></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
+<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>جوال العمليات</label><input id="sPh"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="frm" onsubmit="return false"></form></dialog>
+<datalist id="locs"></datalist>
 <div id="print"></div>
 
 <script>
-const TYPES={arr:'استقبال مطار',dep:'توديع مطار',inner:'تنقل داخلي',tour:'جولة سياحية',intercity:'بين المدن',group:'نقل جماعي'};
+const TYPES={arr:'استقبال مطار',dep:'توديع مطار',inner:'تنقل داخلي',tour:'جولة سياحية',half:'جولة نصف يوم',excursion:'رحلة يوم كامل',nile:'نقل للمركب النيلي',port:'نقل ميناء / محطة قطار',intercity:'بين المدن',hourly:'سيارة بالساعة',group:'نقل جماعي'};
+const TYPES_EN={arr:'Airport Arrival',dep:'Airport Departure',inner:'City Transfer',tour:'Sightseeing Tour',half:'Half-Day Tour',excursion:'Full-Day Excursion',nile:'Nile Cruise Transfer',port:'Port / Train Station Transfer',intercity:'Intercity Transfer',hourly:'Hourly Car Hire',group:'Group Transfer'};
+const CURS=['EGP','USD','LYD','EUR'];
+const CUR_AR={EGP:'جنيه مصري',USD:'دولار أمريكي',LYD:'دينار ليبي',EUR:'يورو'};
+const curOpts=v=>CURS.map(c=>`<option value="${c}" ${c===v?'selected':''}>${CUR_AR[c]} (${c})</option>`).join('');
+const LOCS=['مطار القاهرة الدولي - صالة 1','مطار القاهرة الدولي - صالة 2','مطار القاهرة الدولي - صالة 3','مطار سفنكس الدولي','مطار برج العرب - الإسكندرية','مطار العلمين الدولي','مطار الغردقة الدولي','مطار شرم الشيخ الدولي','مطار مرسى علم الدولي','مطار الأقصر الدولي','مطار أسوان الدولي','محطة قطار رمسيس','ميناء الإسكندرية','ميناء سفاجا','أهرامات الجيزة','المتحف المصري الكبير','المتحف المصري - التحرير','خان الخليلي','قلعة صلاح الدين','وسط البلد - القاهرة','الزمالك','مصر الجديدة','مدينة نصر','التجمع الخامس','المعادي','الشيخ زايد','6 أكتوبر','العاصمة الإدارية','العين السخنة','الإسكندرية - الكورنيش','الساحل الشمالي','مرسى مطروح','سيوة','الفيوم','الغردقة - الممشى السياحي','الجونة','سهل حشيش','مكادي','سفاجا','مرسى علم','شرم الشيخ - خليج نعمة','دهب','سانت كاترين','الأقصر - المرسى النيلي','معبد الكرنك','وادي الملوك','أسوان - المرسى النيلي','معبد أبو سمبل'];
+const L=(ar,en)=>`${ar} <span class="en">${en}</span>`;
+const money=(v,c)=>`${num(v).toLocaleString('en')} ${c||D.settings.cur||'EGP'}`;
+function sumCur(l,k){const m={};l.forEach(t=>{const c=t.cur||D.settings.cur||'EGP';m[c]=(m[c]||0)+(typeof k==='function'?k(t):num(t[k]))});return Object.entries(m).map(([c,v])=>v.toLocaleString('en')+' '+c).join(' + ')||'0'}
+function normPh(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(/^01\d{9}$/.test(p))return '20'+p.slice(1);if(/^05\d{8}$/.test(p))return '966'+p.slice(1);return p}
+function locList(){const s=new Set(LOCS);D.trips.forEach(t=>{t.from&&s.add(t.from);t.to&&s.add(t.to)});$('locs').innerHTML=[...s].map(x=>`<option value="${esc(x)}">`).join('');document.querySelectorAll('input[name=from],input[name=to]').forEach(i=>i.setAttribute('list','locs'))}
 const STATUS={new:'جديد',conf:'مؤكد',asg:'معيّن له سائق',way:'في الطريق',done:'منفذ',canc:'ملغي',ns:'لم يحضر العميل'};
-const CARS=['سيدان','سيدان تنفيذية','SUV عائلي','فان VIP 7 ركاب','سيارة VIP فاخرة'];
-const BUSES=['هايس 12 راكب','كوستر 18-22 راكب','ميني باص 28 راكب','باص سياحي 45-50 راكب'];
+const CARS=['سيدان (إلنترا / كورولا)','ليموزين','سيارة فاخرة (مرسيدس)','SUV','فان 7 راكب (ستاريا / H1)'];
+const BUSES=['هايس 14 راكب','ميكروباص سياحي','كوستر 22-28 راكب','ميني باص 33 راكب','أتوبيس سياحي 49 راكب'];
 const VTYPES=[...CARS,...BUSES];
 const KEY='alyame_transport_v1';
-let D=JSON.parse(localStorage.getItem(KEY)||'null')||{trips:[],vehicles:[],drivers:[],suppliers:[],seq:1000,settings:{co:'إيمجن ترافل مصر',ph:'',days:30}};
+let D=JSON.parse(localStorage.getItem(KEY)||'null')||{trips:[],vehicles:[],drivers:[],suppliers:[],seq:1000,settings:{co:'إيمجن ترافل مصر',ph:'',days:30,cur:'EGP'}};
+D.settings.cur=D.settings.cur||'EGP';
 if(D.settings.co==='اليامي للسفر والسياحة')D.settings.co='إيمجن ترافل مصر';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
 const $=id=>document.getElementById(id);
@@ -170,7 +183,8 @@ const tbl=(h,rows)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function show(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));render();
  if(v==='issue')buildIssue($('iForm').innerHTML?{...formData($('iForm')),mode:IM}:{})}
-function render(){renderDash();renderTrips();renderSheet();['vehicles','drivers','suppliers'].forEach(renderEnt);renderReports();loadSettings()}
+function render(){renderDash();renderTrips();renderSheet();['vehicles','drivers','suppliers'].forEach(renderEnt);renderReports();loadSettings();locList()}
+const curSel=(v)=>`<div><label>العملة</label><select name="cur">${curOpts(v||D.settings.cur)}</select></div>`;
 
 function assignee(t){if(t.supplier){const s=byId('suppliers',t.supplier);return (s?s.name:'مورد')+(t.extDriver?' — '+t.extDriver:'')}const d=byId('drivers',t.driver);return d?d.name:'<span style="color:var(--bad)">غير معيّن</span>'}
 function vehLabel(t){const v=byId('vehicles',t.vehicle);return v?`${v.type} ${v.plate}`:(t.vtype||'')}
@@ -184,8 +198,8 @@ function conflicts(){const out=[];const act=D.trips.filter(t=>!['canc','done','n
 const toMin=t=>{const[h,m]=t.split(':');return h*60+ +m};
 
 function docAlerts(){const lim=addDays(today(),num(D.settings.days)||30),out=[];
- D.vehicles.forEach(v=>[['ins','التأمين'],['reg','الاستمارة'],['insp','الفحص الدوري']].forEach(([k,l])=>{if(v[k]&&v[k]<=lim)out.push([v[k]<today(),`${l} للمركبة ${v.plate} ينتهي ${v[k]}`])}));
- D.drivers.forEach(d=>[['lic','رخصة القيادة'],['idx','الهوية/الإقامة']].forEach(([k,l])=>{if(d[k]&&d[k]<=lim)out.push([d[k]<today(),`${l} للسائق ${d.name} ينتهي ${d[k]}`])}));return out}
+ D.vehicles.forEach(v=>[['ins','التأمين'],['reg','رخصة المركبة'],['insp','الترخيص السياحي']].forEach(([k,l])=>{if(v[k]&&v[k]<=lim)out.push([v[k]<today(),`${l} للمركبة ${v.plate} ينتهي ${v[k]}`])}));
+ D.drivers.forEach(d=>[['lic','رخصة القيادة'],['idx','البطاقة الشخصية']].forEach(([k,l])=>{if(d[k]&&d[k]<=lim)out.push([d[k]<today(),`${l} للسائق ${d.name} ينتهي ${d[k]}`])}));return out}
 
 function renderDash(){const t0=today(),t1=addDays(t0,1);const td=D.trips.filter(t=>t.date===t0&&t.status!=='canc');
  const un=D.trips.filter(t=>t.date>=t0&&!t.driver&&!t.supplier&&!['canc','done','ns'].includes(t.status));
@@ -228,7 +242,7 @@ ${fld('from','من (موقع الاستلام)',t.from,'text','class="full"')}${
 <div><label>مركبة الشركة</label><select name="vehicle">${opts('vehicles',t.vehicle,x=>x.type+' '+x.plate+' ('+x.cap+')')}</select></div>
 <div><label>أو مورد خارجي</label><select name="supplier">${opts('suppliers',t.supplier,x=>x.name)}</select></div>
 ${fld('extDriver','سائق المورد وجواله',t.extDriver)}
-${fld('cost','التكلفة',t.cost,'number')}${fld('price','سعر البيع',t.price,'number')}
+${fld('cost','التكلفة',t.cost,'number')}${fld('price','سعر البيع',t.price,'number')}${curSel(t.cur)}
 ${sel('paid','التحصيل',{no:'غير محصل',yes:'محصل',credit:'آجل على الشركة'},t.paid||'no')}
 ${fld('signboard','الاسم على لوحة الاستقبال',t.signboard)}
 <div class="full"><label>ملاحظات</label><textarea name="notes" rows="2">${esc(t.notes)}</textarea></div>
@@ -236,14 +250,14 @@ ${fld('signboard','الاسم على لوحة الاستقبال',t.signboard)}
 ${t.log?`<p class="muted">السجل: ${t.log.map(l=>l.at+' '+STATUS[l.s]).join(' | ')}</p>`:''}
 <div class="act">${id?`<button class="btn r" type="button" onclick="delItem('trips','${id}')">حذف</button><button class="btn g" type="button" onclick="dupTrip('${id}')">نسخ كرحلة عودة</button>`:''}
 <button class="btn g" type="button" onclick="$('dlg').close()">إلغاء</button><button class="btn" type="button" onclick="saveTrip('${id||''}')">حفظ</button></div>`;
- $('dlg').showModal()}
+ locList();$('dlg').showModal()}
 
 function formData(f=$('frm')){return Object.fromEntries(new FormData(f))}
 
 let IM='car';
 const nextV=()=>'VCH-'+new Date().getFullYear()+'-'+String((D.vseq||0)+1).padStart(4,'0');
 function presets(){const m={};D.trips.filter(t=>t.from&&t.to).forEach(t=>{const k=t.from+'|'+t.to+'|'+(t.vtype||'');m[k]=m[k]||{n:0,t};m[k].n++;m[k].t=t});return Object.values(m).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.t)}
-function usePreset(i){const p=presets()[i];buildIssue({mode:BUSES.includes(p.vtype)?'bus':'car',type:p.type,vtype:p.vtype,scope:p.scope,pax:p.pax,bags:p.bags,from:p.from,to:p.to,supplier:p.supplier,price:p.price,cost:p.cost,notes:p.notes,company:p.company})}
+function usePreset(i){const p=presets()[i];buildIssue({mode:BUSES.includes(p.vtype)?'bus':'car',type:p.type,vtype:p.vtype,scope:p.scope,pax:p.pax,bags:p.bags,from:p.from,to:p.to,supplier:p.supplier,price:p.price,cur:p.cur,cost:p.cost,notes:p.notes,company:p.company})}
 function buildIssue(t={}){IM=t.mode||'car';
  $('iPresets').innerHTML=presets().map((p,i)=>`<div class="preset" onclick="usePreset(${i})"><b>${esc(p.from)} ← ${esc(p.to)}</b><span class="muted">${esc(p.vtype||'')} • ${p.pax||''} راكب — اضغط للتعبئة</span></div>`).join('')||'<span class="muted">القوالب السريعة تظهر هنا تلقائياً من أكثر المسارات تكراراً.</span>';
  $('iForm').innerHTML=`
@@ -258,9 +272,9 @@ ${fld('pax_name','اسم المسافر / المجموعة',t.pax_name)}${fld('p
 <div><label>سائق الشركة</label><select name="driver">${opts('drivers',t.driver,x=>x.name)}</select></div>
 <div><label>مركبة الشركة</label><select name="vehicle">${opts('vehicles',t.vehicle,x=>x.type+' '+x.plate+' ('+x.cap+')')}</select></div>
 <div><label>أو مورد خارجي</label><select name="supplier">${opts('suppliers',t.supplier,x=>x.name)}</select></div>
-${fld('extDriver','سائق المورد وجواله',t.extDriver)}${fld('price','إجمالي الفوتشر (ريال)',t.price,'number')}${fld('cost','التكلفة',t.cost,'number')}
+${fld('extDriver','سائق المورد وجواله',t.extDriver)}${fld('price','إجمالي الفوتشر',t.price,'number')}${curSel(t.cur)}${fld('cost','التكلفة',t.cost,'number')}
 ${fld('notes','تعليمات الاستقبال والملاحظات',t.notes,'text','class="full"')}</div></div>`;
- $('iForm').oninput=$('iForm').onchange=syncIssue;setMode(IM,t.vtype)}
+ $('iForm').oninput=$('iForm').onchange=syncIssue;locList();setMode(IM,t.vtype)}
 function setMode(m,vt){const cur=vt||$('iVt').value;IM=m;$('mCar').classList.toggle('on',m==='car');$('mBus').classList.toggle('on',m==='bus');
  const l=m==='bus'?BUSES:CARS;$('iVt').innerHTML=l.map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
  document.querySelectorAll('#iForm .bus').forEach(e=>e.style.display=m==='bus'?'':'none');document.querySelectorAll('#iForm .car').forEach(e=>e.style.display=m==='car'?'':'none');syncIssue()}
@@ -278,18 +292,18 @@ function issueVoucher(){const f=issueData();
  buildIssue({mode:IM});$('iPrev').innerHTML=voucherCard(t);
  $('iDone').innerHTML=`<div class="alert" style="background:#e6f9ec;border-color:#006d30;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">تم إصدار الفوتشر <span class="mono">${t.vch}</span> وحفظه في الرحلات (رحلة #${t.no})</b>
 <button class="btn s" onclick="voucher('${t.id}')">طباعة / PDF</button><button class="btn s o" onclick="receipt('${t.id}')">إيصال استلام</button><button class="btn s" style="background:#25d366" onclick="waClient('${t.id}')">واتساب للعميل</button><button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب للسائق</button><button class="btn s g" onclick="$('iDone').innerHTML='';syncIssue()">فوتشر جديد</button></div>`}
-function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=qrcode(0,'M');q.addData(`${t.vch}|${t.date}|${t.time||''}|PAX ${t.pax||0}|${num(t.price)} SAR`);q.make();return q.createSvgTag(2,0)}
+function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=qrcode(0,'M');q.addData(`${t.vch}|${t.date}|${t.time||''}|PAX ${t.pax||0}|${money(t.price,t.cur)}`);q.make();return q.createSvgTag(2,0)}
 function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype);
- return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>فوتشر خدمة نقل معتمد</small><h2>${esc(D.settings.co)}</h2></div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر • '+STATUS[t.status]}</span></div></div>
-<div class="vc-b"><div class="strip"><div><span class="lbl">${bus?'نقل جماعي (باص)'+(t.scope?' • '+esc(t.scope):''):'نقل خاص (سيارة)'} • ${TYPES[t.type]||''}</span><b>${esc(t.vtype||'—')}</b></div><b style="color:var(--p)">${t.pax||0} ${bus?'مقعد':'راكب'}${!bus&&t.bags?' • '+t.bags+' حقائب':''}</b></div>
-<div><span class="lbl" style="color:var(--p)">● نقطة الانطلاق</span><b>${esc(t.from||'—')}</b></div><div><span class="lbl" style="color:var(--p2)">● الوجهة النهائية</span><b>${esc(t.to||'—')}</b></div>
-<div class="g2"><div><span class="lbl">التاريخ والوقت</span><b class="mono">${t.date||'—'} • ${t.time||'—'}</b></div><div><span class="lbl">رقم الرحلة / المرجع</span><b class="mono">${esc(t.flight||t.ref||'—')}</b></div>
-<div><span class="lbl">العميل / المجموعة</span><b>${esc(t.pax_name||'—')}</b>${t.phone?`<div class="mono muted">${esc(t.phone)}</div>`:''}</div><div><span class="lbl">المورد والسائق</span>${assignee(t)}${vehLabel(t)&&t.vehicle?`<div class="muted">${vehLabel(t)}</div>`:''}</div></div>
-<div><span class="lbl">تعليمات التشغيل</span>${esc(t.notes||'لا توجد ملاحظات إضافية')}</div>
-<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">تحقق فوري للسائق والعميل</span><span class="mono">${t.vch}</span></div></div><div style="text-align:left"><span class="lbl">القيمة المعتمدة</span><span class="price mono">${num(t.price).toLocaleString()} SAR</span></div></div></div>
-<div class="vc-f"><span>العمليات: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${esc(t.company||'')}</span></div></div>`}
+ return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فوتشر خدمة نقل معتمد','Transfer Service Voucher')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر • Issued'}</span></div></div>
+<div class="vc-b"><div class="strip"><div><span class="lbl">${bus?'نقل جماعي (باص)'+(t.scope?' • '+esc(t.scope):''):'نقل خاص (سيارة)'} • ${TYPES[t.type]||''}<span class="en">${bus?'Group Transfer (Coach)':'Private Transfer (Car)'} • ${TYPES_EN[t.type]||''}</span></span><b>${esc(t.vtype||'—')}</b></div><b style="color:var(--p)">${t.pax||0} ${bus?'مقعد':'راكب'} / ${t.pax||0} PAX${!bus&&t.bags?' • '+t.bags+' حقائب / bags':''}</b></div>
+<div><span class="lbl" style="color:var(--p)">● ${L('نقطة الانطلاق','Pick-up')}</span><b>${esc(t.from||'—')}</b></div><div><span class="lbl" style="color:var(--p2)">● ${L('الوجهة النهائية','Drop-off')}</span><b>${esc(t.to||'—')}</b></div>
+<div class="g2"><div><span class="lbl">${L('التاريخ والوقت','Date & Time')}</span><b class="mono">${t.date||'—'} • ${t.time||'—'}</b></div><div><span class="lbl">${L('رقم الرحلة / المرجع','Flight / Ref.')}</span><b class="mono">${esc(t.flight||t.ref||'—')}</b></div>
+<div><span class="lbl">${L('العميل / المجموعة','Guest / Group')}</span><b>${esc(t.pax_name||'—')}</b>${t.phone?`<div class="mono muted">${esc(t.phone)}</div>`:''}</div><div><span class="lbl">${L('المورد والسائق','Supplier & Driver')}</span>${assignee(t)}${vehLabel(t)&&t.vehicle?`<div class="muted">${vehLabel(t)}</div>`:''}</div></div>
+<div><span class="lbl">${L('تعليمات التشغيل','Instructions')}</span>${esc(t.notes||'لا توجد ملاحظات إضافية')}</div>
+<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div><div style="text-align:left"><span class="lbl">${L('القيمة المعتمدة','Total')}</span><span class="price mono">${money(t.price,t.cur)}</span></div></div></div>
+<div class="vc-f"><span>${L('العمليات','Operations')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${esc(t.company||'')}</span></div></div>`}
 function printHTML(h){$('print').innerHTML=h;window.print()}
-function waTo(ph,msg){ph=String(ph||'').replace(/\D/g,'');if(!ph){alert('ما فيه رقم جوال');return}if(ph.startsWith('05'))ph='966'+ph.slice(1);window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg))}
+function waTo(ph,msg){ph=normPh(ph);if(!ph){alert('ما فيه رقم جوال');return}window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg))}
 function waClient(id){const t=byId('trips',id);const d=byId('drivers',t.driver);
  waTo(t.phone,`${D.settings.co}\nفوتشر نقل رقم ${t.vch||t.no}\n${TYPES[t.type]} - ${t.date} الساعة ${t.time||''}\nمن: ${t.from}\nإلى: ${t.to}\nالمركبة: ${t.vtype||''}${d?`\nالسائق: ${d.name} ${d.phone||''}`:t.extDriver?`\nالسائق: ${t.extDriver}`:''}${t.notes?`\n${t.notes}`:''}\nللتواصل: ${D.settings.ph||''}`)}
 function saveTrip(id){const f=formData();if(!f.pax_name||!f.date){alert('اسم العميل والتاريخ مطلوبة');return}
@@ -303,9 +317,9 @@ function dupTrip(id){const t=byId('trips',id);const n={...t,id:uid(),no:++D.seq,
 function delItem(col,id){if(!confirm('حذف نهائي؟'))return;D[col]=D[col].filter(x=>x.id!==id);save();$('dlg').close();render()}
 
 const ENT={
- vehicles:{t:'مركبة',f:[['plate','رقم اللوحة'],['type','النوع','vt'],['model','الموديل/السنة'],['cap','عدد المقاعد','number'],['color','اللون'],['ins','انتهاء التأمين','date'],['reg','انتهاء الاستمارة','date'],['insp','انتهاء الفحص الدوري','date'],['km','العداد (كم)','number'],['active','الحالة','act']],
-  cols:x=>[x.plate,x.type,x.model,x.cap,dt(x.ins),dt(x.reg),dt(x.insp),busy('vehicle',x.id),x.active==='0'?'موقوف':'فعال'],h:['اللوحة','النوع','الموديل','المقاعد','التأمين','الاستمارة','الفحص','رحلات اليوم','الحالة']},
- drivers:{t:'سائق',f:[['name','الاسم'],['phone','الجوال','tel'],['idn','رقم الهوية/الإقامة'],['idx','انتهاء الهوية/الإقامة','date'],['lic','انتهاء رخصة القيادة','date'],['langs','اللغات'],['vehicle','المركبة الافتراضية','veh'],['active','الحالة','act']],
+ vehicles:{t:'مركبة',f:[['plate','رقم اللوحة'],['type','النوع','vt'],['model','الموديل/السنة'],['cap','عدد المقاعد','number'],['color','اللون'],['ins','انتهاء التأمين','date'],['reg','انتهاء رخصة المركبة','date'],['insp','انتهاء الترخيص السياحي','date'],['km','العداد (كم)','number'],['active','الحالة','act']],
+  cols:x=>[x.plate,x.type,x.model,x.cap,dt(x.ins),dt(x.reg),dt(x.insp),busy('vehicle',x.id),x.active==='0'?'موقوف':'فعال'],h:['اللوحة','النوع','الموديل','المقاعد','التأمين','رخصة المركبة','الترخيص السياحي','رحلات اليوم','الحالة']},
+ drivers:{t:'سائق',f:[['name','الاسم'],['phone','الجوال','tel'],['idn','الرقم القومي / جواز السفر'],['idx','انتهاء البطاقة الشخصية','date'],['lic','انتهاء رخصة القيادة','date'],['langs','اللغات'],['vehicle','المركبة الافتراضية','veh'],['active','الحالة','act']],
   cols:x=>[x.name,x.phone,x.langs,dt(x.idx),dt(x.lic),busy('driver',x.id),x.active==='0'?'موقوف':'فعال'],h:['الاسم','الجوال','اللغات','الهوية','الرخصة','رحلات اليوم','الحالة']},
  suppliers:{t:'مورد',f:[['name','اسم الشركة'],['contact','المسؤول'],['phone','الجوال','tel'],['city','المدينة/التغطية'],['rates','الأسعار المتفق عليها'],['terms','شروط الدفع'],['active','الحالة','act']],
   cols:x=>[x.name,x.contact,x.phone,x.city,x.rates,D.trips.filter(t=>t.supplier===x.id).length,x.active==='0'?'موقوف':'فعال'],h:['المورد','المسؤول','الجوال','التغطية','الأسعار','عدد الرحلات','الحالة']}};
@@ -331,42 +345,42 @@ function printSheet(){const d=$('sd').value,dr=$('sdr').value;$('print').innerHT
 
 function voucher(id){const t=byId('trips',id);if(!t.vch){t.vch=nextV();D.vseq=(D.vseq||0)+1;save();render()}printHTML(voucherCard(t))}
 
-const METHODS=['نقدي','تحويل بنكي','شبكة / مدى','آجل على الشركة'];
+const METHODS=['نقدي','تحويل بنكي','إنستاباي','فودافون كاش','فيزا / بطاقة','آجل على الشركة'];
+const METHODS_EN={'نقدي':'Cash','تحويل بنكي':'Bank Transfer','إنستاباي':'InstaPay','فودافون كاش':'Vodafone Cash','فيزا / بطاقة':'Card','آجل على الشركة':'On Account'};
 function receipt(id){const t=byId('trips',id);if(t.rcpt){printHTML(rcptCard(t));return}
  $('frm').innerHTML=`<h3>إصدار إيصال نقل — رحلة #${t.no}</h3><div class="grid">
-${fld('from_name','استلمنا من',t.company||t.pax_name)}${fld('amt','المبلغ (ريال)',t.price,'number')}
+${fld('from_name','استلمنا من',t.company||t.pax_name)}${fld('amt','المبلغ',t.price,'number')}${curSel(t.cur)}
 <div><label>طريقة الدفع</label><select name="method">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></div>${fld('tref','رقم التحويل / العملية',' ')}
 ${fld('rnote','ملاحظة على الإيصال','','text','class="full"')}</div>
 <div class="act"><button class="btn g" type="button" onclick="$('dlg').close()">إلغاء</button><button class="btn" type="button" onclick="saveRcpt('${id}')">إصدار وطباعة</button></div>`;
  $('frm').elements.tref.value='';$('dlg').showModal()}
 function saveRcpt(id){const t=byId('trips',id),f=formData();if(!num(f.amt)){alert('أدخل المبلغ');return}
  if(!t.vch){t.vch=nextV();D.vseq=(D.vseq||0)+1}
- D.rseq=(D.rseq||0)+1;t.rcpt={no:'RCT-'+new Date().getFullYear()+'-'+String(D.rseq).padStart(4,'0'),amt:num(f.amt),method:f.method,tref:f.tref,from:f.from_name,note:f.rnote,at:new Date().toLocaleString('en-GB',{hour12:false}).slice(0,17)};
+ D.rseq=(D.rseq||0)+1;t.rcpt={no:'RCT-'+new Date().getFullYear()+'-'+String(D.rseq).padStart(4,'0'),amt:num(f.amt),cur:f.cur,method:f.method,tref:f.tref,from:f.from_name,note:f.rnote,at:new Date().toLocaleString('en-GB',{hour12:false}).slice(0,17)};
  t.paid=f.method.startsWith('آجل')?'credit':'yes';save();$('dlg').close();render();printHTML(rcptCard(t))}
 function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),credit=r.method.startsWith('آجل');
- const q=window.qrcode?(()=>{const x=qrcode(0,'M');x.addData(`${r.no}|${t.vch||''}|${r.amt} SAR|${t.date}`);x.make();return x.createSvgTag(2,0)})():'';
- const row=(a,b)=>b?`<tr><td class="lbl" style="width:38%">${a}</td><td><b>${esc(b)}</b></td></tr>`:'';
- return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>إيصال استلام — خدمة نقل</small><h2>${esc(D.settings.co)}</h2></div></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل':'مدفوع'}</span></div></div>
-<div class="vc-b"><div class="qr"><div><span class="lbl">استلمنا من</span><b>${esc(r.from)}</b><span class="lbl" style="margin-top:6px">طريقة الدفع</span><b>${esc(r.method)}${r.tref?' — <span class="mono">'+esc(r.tref)+'</span>':''}</b></div>
-<div style="text-align:left"><span class="lbl">المبلغ المستلم</span><span class="price mono">${r.amt.toLocaleString()} SAR</span><span class="lbl mono">${r.at}</span></div></div>
-<b>بيانات خدمة النقل</b><table style="font-size:13px">
-${row('نوع الخدمة',TYPES[t.type])}${row('رقم الفوتشر / الرحلة',(t.vch||'')+' / #'+t.no)}${row('اسم المسافر / المجموعة',t.pax_name)}${row('جوال العميل',t.phone)}${row('الشركة / رقم الحجز',[t.company,t.ref].filter(Boolean).join(' / '))}
-${row('المركبة',(bus?'باص':'سيارة')+' — '+(t.vtype||'')+(t.scope?' — '+t.scope:''))}${row('عدد الركاب / الحقائب',(t.pax||0)+(t.bags?' / '+t.bags:''))}
-${row('التاريخ والوقت',t.date+' '+(t.time||''))}${row('رقم رحلة الطيران',t.flight)}${row('من',t.from)}${row('إلى',t.to)}${row('السائق',assignee(t).replace(/<[^>]+>/g,''))}${row('ملاحظة',r.note)}
+ const q=window.qrcode?(()=>{const x=qrcode(0,'M');x.addData(`${r.no}|${t.vch||''}|${money(r.amt,r.cur||t.cur)}|${t.date}`);x.make();return x.createSvgTag(2,0)})():'';
+ const row=(a,e,b)=>b?`<tr><td class="lbl" style="width:38%">${L(a,e)}</td><td><b>${esc(b)}</b></td></tr>`:'';
+ return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('إيصال استلام — خدمة نقل','Payment Receipt — Transfer Service')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل / On Account':'مدفوع / Paid'}</span></div></div>
+<div class="vc-b"><div class="qr"><div><span class="lbl">${L('استلمنا من','Received from')}</span><b>${esc(r.from)}</b><span class="lbl" style="margin-top:6px">${L('طريقة الدفع','Payment method')}</span><b>${esc(r.method)} / ${METHODS_EN[r.method]||''}${r.tref?' — <span class="mono">'+esc(r.tref)+'</span>':''}</b></div>
+<div style="text-align:left"><span class="lbl">${L('المبلغ المستلم','Amount received')}</span><span class="price mono">${money(r.amt,r.cur||t.cur)}</span><span class="lbl mono">${r.at}</span></div></div>
+<b>${L('بيانات خدمة النقل','Service details')}</b><table style="font-size:13px">
+${row('نوع الخدمة','Service',TYPES[t.type]+' / '+(TYPES_EN[t.type]||''))}${row('رقم الفوتشر / الرحلة','Voucher / Trip No.',(t.vch||'')+' / #'+t.no)}${row('اسم المسافر / المجموعة','Guest / Group',t.pax_name)}${row('جوال العميل','Mobile',t.phone)}${row('الشركة / رقم الحجز','Agency / Booking Ref.',[t.company,t.ref].filter(Boolean).join(' / '))}
+${row('المركبة','Vehicle',(bus?'باص':'سيارة')+' — '+(t.vtype||'')+(t.scope?' — '+t.scope:''))}${row('عدد الركاب / الحقائب','PAX / Bags',(t.pax||0)+(t.bags?' / '+t.bags:''))}
+${row('التاريخ والوقت','Date & Time',t.date+' '+(t.time||''))}${row('رقم رحلة الطيران','Flight No.',t.flight)}${row('من','From',t.from)}${row('إلى','To',t.to)}${row('السائق','Driver',assignee(t).replace(/<[^>]+>/g,''))}${row('ملاحظة','Note',r.note)}
 </table>
-<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px"><span>توقيع المستلم: ____________</span><span>الختم: ____________</span>${q?`<div class="code" style="line-height:0;border:1px solid var(--b);padding:4px">${q}</div>`:''}</div></div>
-<div class="vc-f"><span>العمليات: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>هذا الإيصال صادر إلكترونياً</span></div></div>`}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px"><span>${L('توقيع المستلم','Received by')}: ____________</span><span>${L('الختم','Stamp')}: ____________</span>${q?`<div class="code" style="line-height:0;border:1px solid var(--b);padding:4px">${q}</div>`:''}</div></div>
+<div class="vc-f"><span>${L('العمليات','Operations')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${L('هذا الإيصال صادر إلكترونياً','Electronically issued receipt')}</span></div></div>`}
 
-function wa(id){const t=byId('trips',id);const d=byId('drivers',t.driver);let ph=(d?.phone||t.extDriver||'').replace(/\D/g,'');
- if(!ph){alert('ما فيه جوال سائق لهذه الرحلة');return}if(ph.startsWith('05'))ph='966'+ph.slice(1);
+function wa(id){const t=byId('trips',id);const d=byId('drivers',t.driver);let ph=normPh(d?.phone||t.extDriver||'');
+ if(!ph){alert('ما فيه جوال سائق لهذه الرحلة');return}
  const msg=`رحلة #${t.no} - ${TYPES[t.type]}\nالتاريخ: ${t.date} الساعة ${t.time||''}\nالعميل: ${t.pax_name} (${t.phone||''})\nالركاب: ${t.pax||''} | الشنط: ${t.bags||''}\n${t.flight?'الطيران: '+t.flight+'\n':''}من: ${t.from||''}\nإلى: ${t.to||''}\n${t.signboard?'اللوحة: '+t.signboard+'\n':''}${t.notes?'ملاحظات: '+t.notes:''}`;
  window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg))}
 
 function renderReports(){if(!$('rf').value){$('rf').value=today().slice(0,8)+'01';$('rt').value=today()}
  const l=D.trips.filter(t=>t.date>=$('rf').value&&t.date<=$('rt').value&&t.status!=='canc');
- const c=l.reduce((a,t)=>a+num(t.cost),0),p=l.reduce((a,t)=>a+num(t.price),0),unp=l.filter(t=>t.paid!=='yes').reduce((a,t)=>a+num(t.price),0);
- $('rk').innerHTML=[[l.length,'رحلة'],[l.reduce((a,t)=>a+num(t.pax),0),'راكب'],[p.toLocaleString(),'المبيعات'],[c.toLocaleString(),'التكلفة'],[(p-c).toLocaleString(),'الربح'],[unp.toLocaleString(),'غير محصل'],[l.filter(t=>t.status==='ns').length,'لم يحضر']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
- const grp=(k)=>{const m={};l.forEach(t=>{const key=k(t)||'—';m[key]=m[key]||{n:0,p:0,c:0,u:0};m[key].n++;m[key].p+=num(t.price);m[key].c+=num(t.cost);if(t.paid!=='yes')m[key].u+=num(t.price)});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)};
+ $('rk').innerHTML=[[l.length,'رحلة'],[l.reduce((a,t)=>a+num(t.pax),0),'راكب'],[sumCur(l,'price'),'المبيعات'],[sumCur(l,'cost'),'التكلفة'],[sumCur(l,t=>num(t.price)-num(t.cost)),'الربح'],[sumCur(l.filter(t=>t.paid!=='yes'),'price'),'غير محصل'],[l.filter(t=>t.status==='ns').length,'لم يحضر']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+ const grp=(k)=>{const m={};l.forEach(t=>{const key=(k(t)||'—')+' ('+(t.cur||D.settings.cur)+')';m[key]=m[key]||{n:0,p:0,c:0,u:0};m[key].n++;m[key].p+=num(t.price);m[key].c+=num(t.cost);if(t.paid!=='yes')m[key].u+=num(t.price)});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)};
  const rows=g=>g.map(([k,v])=>`<tr><td>${k}</td><td>${v.n}</td><td>${v.p.toLocaleString()}</td><td>${v.c.toLocaleString()}</td><td>${(v.p-v.c).toLocaleString()}</td><td>${v.u.toLocaleString()}</td></tr>`);
  const H=['','الرحلات','المبيعات','التكلفة','الربح','غير محصل'];
  $('rByClient').innerHTML=tbl(H,rows(grp(t=>esc(t.company||t.pax_name))));$('rByDriver').innerHTML=tbl(H,rows(grp(t=>assignee(t).replace(/<[^>]+>/g,''))))}
@@ -377,9 +391,9 @@ function exportCSV(){const h=['رقم','التاريخ','الوقت','النوع
 function dl(c,n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click()}
 function backup(){dl(JSON.stringify(D),`transport-backup-${today()}.json`,'application/json')}
 function restore(i){const r=new FileReader();r.onload=()=>{if(confirm('استبدال كل البيانات الحالية بالنسخة؟')){D=JSON.parse(r.result);save();render()}};r.readAsText(i.files[0])}
-function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;
+function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);
  const l=D.settings.logo||'logo.png';[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
-function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
+function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,cur:$('sCur').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
 function setLogo(inp){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render()};im.src=r.result};r.readAsDataURL(inp.files[0])}
 const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||new URL('logo.png',location.href).href}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
 
