@@ -159,7 +159,7 @@ body.ar1 .vc .en{display:none}
 <div class="card"><h3 style="margin-top:0">بيانات الشركة على السند</h3>
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
 <label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">الشعار الافتراضي</button></div>
-<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>هاتف الشركة</label><input id="sPh"></div><div style="grid-column:1/-1"><label>عنوان الشركة بمصر</label><input id="sAddr" placeholder="مثال: 15 شارع ...، القاهرة، مصر"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>لغة الفوتشر والإيصال</label><select id="sLang"><option value="ar">عربي فقط</option><option value="both">عربي + إنجليزي</option></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
+<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>هاتف الشركة</label><input id="sPh"></div><div><label>البريد الإلكتروني</label><input id="sEmail" dir="ltr"></div><div style="grid-column:1/-1"><label>عنوان الشركة بمصر</label><input id="sAddr" placeholder="مثال: 15 شارع ...، القاهرة، مصر"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>لغة الفوتشر والإيصال</label><select id="sLang"><option value="ar">عربي فقط</option><option value="both">عربي + إنجليزي</option></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
 </main>
@@ -189,6 +189,7 @@ const DEF_BUSES=['هايس 14 راكب','ميكروباص سياحي','كوست�
 let TYPES={},TYPES_EN={},CARS=[],BUSES=[],VTYPES=[];
 const KEY='alyame_transport_v1';
 let D=JSON.parse(localStorage.getItem(KEY)||'null')||{trips:[],vehicles:[],drivers:[],suppliers:[],seq:1000,settings:{co:'إيمجن ترافل مصر',ph:'',days:30,cur:'EGP'}};
+{const S=D.settings;S.addr=S.addr||'7 شارع محمود خيري، مدينة نصر، القاهرة، مصر';S.ph=S.ph||'+20220820221';S.email=S.email||'info@imaginetravelegypt.com'}
 D.settings.cur=D.settings.cur||'EGP';
 if(D.settings.co==='اليامي للسفر والسياحة')D.settings.co='إيمجن ترافل مصر';
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
@@ -376,7 +377,7 @@ ${t.notes?vr('تعليمات التشغيل','Instructions',esc(t.notes)):''}
 ${progTbl(t)}
 <div class="vc-tot"><span>${L('القيمة الإجمالية للخدمة','Total Amount')}</span><b class="mono">${money(t.price,t.cur)}</b></div>
 <div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div><span style="text-align:center"><span class="lbl">${L('الختم','Stamp')}</span><img src="${D.settings.stamp||'stamp.png'}" alt="" class="stamp"></span></div></div>
-<div class="vc-f"><span>${esc(D.settings.addr||'')}</span><span>${L('هاتف','Tel')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span></div></div>`}
+<div class="vc-f"><span>${esc(D.settings.addr||'')}</span><span>${L('هاتف','Tel')}: <span class="mono">${esc(D.settings.ph||'—')}</span>${D.settings.email?' • <span class="mono">'+esc(D.settings.email)+'</span>':''}</span></div></div>`}
 function printHTML(h){$('print').innerHTML=h;window.print()}
 const seriesTrips=s=>D.trips.filter(t=>t.series===s).sort(sortT);
 function printSeries(s){printHTML(seriesTrips(s).filter(t=>t.status!=='canc').map(t=>voucherCard(t)).join(''))}
@@ -440,7 +441,7 @@ function saveRcpt(id){const t=byId('trips',id),f=formData();if(!num(f.amt)){aler
 function runInfo(t){if(t.series){const l=seriesTrips(t.series).filter(x=>x.status!=='canc');const ds=l.map(x=>x.date);const days=[...new Set(ds.map(d=>new Date(d+'T00:00').getDay()))].sort().map(i=>WD[i]);
  return {type:(t.repLabel||'تشغيل')+' — '+((t.repLabel||'').startsWith('يومي')?'كل يوم':days.join('، ')),s:ds[0]||t.date,e:ds[ds.length-1]||t.date,days:`${t.repLabel||''} — ${(t.repLabel||'').startsWith('يومي')?'كل يوم':days.join('، ')} (${l.length} تشغيلة${EN()?' / runs':''})`}}
  const n=dayCount(t);return {s:t.date,e:multi(t)?t.date_to:t.date,days:`${n} ${n>1&&n<11?'أيام':'يوم'}${EN()?' / '+n+' day(s)':''}`,type:runTypeTxt(t)}}
-const coInfo=()=>{const a=D.settings.addr,p=D.settings.ph;return a||p?`<div class="coinfo">${a?esc(a):''}${a&&p?' • ':''}${p?L('هاتف','Tel')+': <span class="mono">'+esc(p)+'</span>':''}</div>`:''};
+const coInfo=()=>{const S=D.settings,x=[S.addr?esc(S.addr):'',S.ph?L('هاتف','Tel')+': <span class="mono">'+esc(S.ph)+'</span>':'',S.email?'<span class="mono">'+esc(S.email)+'</span>':''].filter(Boolean);return x.length?`<div class="coinfo">${x.join(' • ')}</div>`:''};
 function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),credit=r.method.startsWith('آجل');
  const q=window.qrcode?(()=>{const x=qrcode(0,'M');x.addData(`${r.no}|${t.vch||''}|${money(r.amt,r.cur||t.cur)}|${t.date}`);x.make();return x.createSvgTag(2,0)})():'';
  const row=(a,e,b)=>b?`<tr><td class="vl">${L(a,e)}</td><td><b>${esc(b)}</b></td></tr>`:'';
@@ -477,9 +478,9 @@ function exportCSV(){const h=['رقم','التاريخ','الوقت','النوع
 function dl(c,n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click()}
 function backup(){dl(JSON.stringify(D),`transport-backup-${today()}.json`,'application/json')}
 function restore(i){const r=new FileReader();r.onload=()=>{if(confirm('استبدال كل البيانات الحالية بالنسخة؟')){D=JSON.parse(r.result);save();render()}};r.readAsText(i.files[0])}
-function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sAddr').value=D.settings.addr||'';$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);$('sLang').value=D.settings.lang||'ar';
+function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sAddr').value=D.settings.addr||'';$('sEmail').value=D.settings.email||'';$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);$('sLang').value=D.settings.lang||'ar';
  const l=D.settings.logo||'logo.png';[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
-function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,addr:$('sAddr').value.trim(),cur:$('sCur').value,lang:$('sLang').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
+function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,addr:$('sAddr').value.trim(),email:$('sEmail').value.trim(),cur:$('sCur').value,lang:$('sLang').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
 function setLogo(inp){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render()};im.src=r.result};r.readAsDataURL(inp.files[0])}
 const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||'logo.png'}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
 
