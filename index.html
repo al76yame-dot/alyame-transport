@@ -72,6 +72,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <button data-v="drivers">السائقين</button>
 <button data-v="suppliers">موردي النقل</button>
 <button data-v="reports">التقارير</button>
+<button data-v="lists">القوائم</button>
 <button data-v="settings">الإعدادات</button>
 </nav>
 </header>
@@ -89,6 +90,14 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <div id="iDone"></div>
 <div class="issue"><form id="iForm" onsubmit="return false"></form>
 <aside><div id="iPrev"></div><div class="act"><button class="btn" style="flex:1" onclick="issueVoucher()">إصدار الفوتشر وحفظه</button><button class="btn g" onclick="printHTML($('iPrev').innerHTML)">طباعة</button></div></aside></div>
+</section>
+
+<section id="v-lists" class="hide">
+<div class="card"><div class="bar"><div style="flex:1"><h3 style="margin:0">أنواع الخدمة</h3><span class="muted">استقبال، مغادرة، جولات، من فندق إلى فندق... عدّل الاسم أو أضف نوع جديد. النوع اللي ما تحتاجه اخفِه، وما ينحذف عشان الرحلات القديمة.</span></div><button class="btn o" onclick="addType()">+ نوع خدمة</button></div><div class="tw" id="lTypes"></div></div>
+<div class="card"><h3 style="margin-top:0">نقاط الانطلاق والوجهات</h3><p class="muted">مطارات، فنادق، مزارات، محطات. كل موقع في سطر: عدّل أي اسم، احذف السطر، أو أضف سطر جديد. القائمة تطلع كاقتراحات في خانتي نقطة الانطلاق والوجهة.</p><textarea id="lLocs" rows="14"></textarea></div>
+<div class="grid"><div class="card"><h3 style="margin-top:0">فئات السيارات (نقل خاص)</h3><p class="muted">كل فئة في سطر</p><textarea id="lCars" rows="7"></textarea></div>
+<div class="card"><h3 style="margin-top:0">فئات الباصات (نقل جماعي)</h3><p class="muted">كل فئة في سطر</p><textarea id="lBuses" rows="7"></textarea></div></div>
+<div class="act"><button class="btn g" onclick="resetLists()">استرجاع القوائم الافتراضية</button><button class="btn" onclick="saveLists()">حفظ القوائم</button></div>
 </section>
 
 <section id="v-trips" class="hide">
@@ -141,7 +150,6 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
 <label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">الشعار الافتراضي</button></div>
 <div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>جوال العمليات</label><input id="sPh"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
-<div style="margin-top:10px"><label class="muted">فنادق الشركة المعتمدة (كل فندق في سطر) — تطلع أول شي في اقتراحات نقطة الانطلاق والوجهة</label><textarea id="sHotels" rows="5" placeholder="مثال: فندق النيل ريتز - التحرير"></textarea></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
 </main>
@@ -151,23 +159,23 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <div id="print"></div>
 
 <script>
-const TYPES={arr:'استقبال مطار',dep:'توديع مطار',inner:'تنقل داخلي',tour:'جولة سياحية',half:'جولة نصف يوم',excursion:'رحلة يوم كامل',nile:'نقل للمركب النيلي',hotel:'من فندق إلى فندق',port:'نقل ميناء / محطة قطار',intercity:'بين المدن',hourly:'سيارة بالساعة',group:'نقل جماعي'};
-const TYPES_EN={arr:'Airport Arrival',dep:'Airport Departure',inner:'City Transfer',tour:'Sightseeing Tour',half:'Half-Day Tour',excursion:'Full-Day Excursion',nile:'Nile Cruise Transfer',hotel:'Hotel to Hotel Transfer',port:'Port / Train Station Transfer',intercity:'Intercity Transfer',hourly:'Hourly Car Hire',group:'Group Transfer'};
+const DEF_TYPES={arr:'استقبال مطار',dep:'توديع مطار',inner:'تنقل داخلي',tour:'جولة سياحية',half:'جولة نصف يوم',excursion:'رحلة يوم كامل',nile:'نقل للمركب النيلي',hotel:'من فندق إلى فندق',port:'نقل ميناء / محطة قطار',intercity:'بين المدن',hourly:'سيارة بالساعة',group:'نقل جماعي'};
+const DEF_TYPES_EN={arr:'Airport Arrival',dep:'Airport Departure',inner:'City Transfer',tour:'Sightseeing Tour',half:'Half-Day Tour',excursion:'Full-Day Excursion',nile:'Nile Cruise Transfer',hotel:'Hotel to Hotel Transfer',port:'Port / Train Station Transfer',intercity:'Intercity Transfer',hourly:'Hourly Car Hire',group:'Group Transfer'};
 const CURS=['EGP','USD','LYD','EUR'];
 const CUR_AR={EGP:'جنيه مصري',USD:'دولار أمريكي',LYD:'دينار ليبي',EUR:'يورو'};
 const curOpts=v=>CURS.map(c=>`<option value="${c}" ${c===v?'selected':''}>${CUR_AR[c]} (${c})</option>`).join('');
 const LOCS=['مطار القاهرة الدولي - صالة 1','مطار القاهرة الدولي - صالة 2','مطار القاهرة الدولي - صالة 3','مطار سفنكس الدولي','مطار برج العرب - الإسكندرية','مطار العلمين الدولي','مطار الغردقة الدولي','مطار شرم الشيخ الدولي','مطار مرسى علم الدولي','مطار الأقصر الدولي','مطار أسوان الدولي','محطة قطار رمسيس','ميناء الإسكندرية','ميناء سفاجا','أهرامات الجيزة','المتحف المصري الكبير','المتحف المصري - التحرير','خان الخليلي','قلعة صلاح الدين','وسط البلد - القاهرة','الزمالك','مصر الجديدة','مدينة نصر','التجمع الخامس','المعادي','الشيخ زايد','6 أكتوبر','العاصمة الإدارية','العين السخنة','الإسكندرية - الكورنيش','الساحل الشمالي','مرسى مطروح','سيوة','الفيوم','الغردقة - الممشى السياحي','الجونة','سهل حشيش','مكادي','سفاجا','مرسى علم','شرم الشيخ - خليج نعمة','دهب','سانت كاترين','الأقصر - المرسى النيلي','معبد الكرنك','وادي الملوك','أسوان - المرسى النيلي','معبد أبو سمبل'];
 const HOTELS=['فندق ماريوت مينا هاوس - الأهرامات','فندق شتيجنبرجر بيراميدز','فندق لو ميريديان بيراميدز','فندق فورسيزونز نايل بلازا - جاردن سيتي','فندق ريتز كارلتون النيل - التحرير','فندق شتيجنبرجر التحرير','فندق كمبينسكي النيل','فندق فيرمونت نايل سيتي','فندق سوفيتيل الجزيرة - الزمالك','فندق ماريوت القاهرة - الزمالك','فندق هيلتون رمسيس','فندق كونراد القاهرة','فندق فيرمونت مصر الجديدة','فندق تريومف - التجمع','فندق فورسيزونز سان ستيفانو - الإسكندرية','فندق شتيجنبرجر سيسيل - الإسكندرية','فندق ونتر بالاس - الأقصر','فندق هيلتون الأقصر','فندق شتيجنبرجر نايل بالاس - الأقصر','فندق سوفيتيل أولد كتاراكت - أسوان','فندق موفنبيك أسوان','فندق شتيجنبرجر الضو - الغردقة','فندق هيلتون الغردقة','فندق ريكسوس شرم الشيخ','فندق سافوي شرم الشيخ','فندق فورسيزونز شرم الشيخ','فندق ستيلا دي ماري - العين السخنة'];
-function hotelList(){return [...(D.settings.hotels||[]),...HOTELS]}
+
 const L=(ar,en)=>`${ar} <span class="en">${en}</span>`;
 const money=(v,c)=>`${num(v).toLocaleString('en')} ${c||D.settings.cur||'EGP'}`;
 function sumCur(l,k){const m={};l.forEach(t=>{const c=t.cur||D.settings.cur||'EGP';m[c]=(m[c]||0)+(typeof k==='function'?k(t):num(t[k]))});return Object.entries(m).map(([c,v])=>v.toLocaleString('en')+' '+c).join(' + ')||'0'}
 function normPh(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(/^01\d{9}$/.test(p))return '20'+p.slice(1);if(/^05\d{8}$/.test(p))return '966'+p.slice(1);return p}
-function locList(){const s=new Set([...hotelList(),...LOCS]);D.trips.forEach(t=>{t.from&&s.add(t.from);t.to&&s.add(t.to)});$('locs').innerHTML=[...s].map(x=>`<option value="${esc(x)}">`).join('');document.querySelectorAll('input[name=from],input[name=to]').forEach(i=>i.setAttribute('list','locs'))}
+function locList(){const s=new Set(D.lists.locs);D.trips.forEach(t=>{t.from&&s.add(t.from);t.to&&s.add(t.to)});$('locs').innerHTML=[...s].map(x=>`<option value="${esc(x)}">`).join('');document.querySelectorAll('input[name=from],input[name=to]').forEach(i=>i.setAttribute('list','locs'))}
 const STATUS={new:'جديد',conf:'مؤكد',asg:'معيّن له سائق',way:'في الطريق',done:'منفذ',canc:'ملغي',ns:'لم يحضر العميل'};
-const CARS=['سيدان (إلنترا / كورولا)','ليموزين','سيارة فاخرة (مرسيدس)','SUV','فان 7 راكب (ستاريا / H1)'];
-const BUSES=['هايس 14 راكب','ميكروباص سياحي','كوستر 22-28 راكب','ميني باص 33 راكب','أتوبيس سياحي 49 راكب'];
-const VTYPES=[...CARS,...BUSES];
+const DEF_CARS=['سيدان (إلنترا / كورولا)','ليموزين','سيارة فاخرة (مرسيدس)','SUV','فان 7 راكب (ستاريا / H1)'];
+const DEF_BUSES=['هايس 14 راكب','ميكروباص سياحي','كوستر 22-28 راكب','ميني باص 33 راكب','أتوبيس سياحي 49 راكب'];
+let TYPES={},TYPES_EN={},CARS=[],BUSES=[],VTYPES=[];
 const KEY='alyame_transport_v1';
 let D=JSON.parse(localStorage.getItem(KEY)||'null')||{trips:[],vehicles:[],drivers:[],suppliers:[],seq:1000,settings:{co:'إيمجن ترافل مصر',ph:'',days:30,cur:'EGP'}};
 D.settings.cur=D.settings.cur||'EGP';
@@ -185,7 +193,7 @@ const tbl=(h,rows)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr
 
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function show(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));render();
- if(v==='issue')buildIssue($('iForm').innerHTML?{...formData($('iForm')),mode:IM}:{})}
+ if(v==='lists')renderLists();if(v==='issue')buildIssue($('iForm').innerHTML?{...formData($('iForm')),mode:IM}:{})}
 function render(){renderDash();renderTrips();renderSheet();['vehicles','drivers','suppliers'].forEach(renderEnt);renderReports();loadSettings();locList()}
 const curSel=(v)=>`<div><label>العملة</label><select name="cur">${curOpts(v||D.settings.cur)}</select></div>`;
 
@@ -233,7 +241,7 @@ function sel(n,l,o,v){return `<div><label>${l}</label><select name="${n}">${Obje
 function openTrip(id){const t=id?byId('trips',id):{type:'arr',status:'new',date:today(),pax:1,currency:'SAR'};
  $('frm').innerHTML=`<h3>${id?'تعديل رحلة #'+t.no:'رحلة جديدة'}</h3>
 <div class="grid">
-${sel('type','نوع الخدمة',TYPES,t.type)}${sel('status','الحالة',STATUS,t.status)}
+${sel('type','نوع الخدمة',visTypes(t.type),t.type)}${sel('status','الحالة',STATUS,t.status)}
 ${fld('date','التاريخ',t.date,'date')}${fld('time','الوقت',t.time,'time')}
 ${fld('dur','المدة المتوقعة (دقيقة)',t.dur||'','number')}${fld('flight','رقم رحلة الطيران',t.flight)}
 ${fld('pax_name','اسم العميل / رئيس المجموعة',t.pax_name)}${fld('phone','جوال العميل',t.phone,'tel')}
@@ -265,7 +273,7 @@ function buildIssue(t={}){IM=t.mode||'car';
  $('iPresets').innerHTML=presets().map((p,i)=>`<div class="preset" onclick="usePreset(${i})"><b>${esc(p.from)} ← ${esc(p.to)}</b><span class="muted">${esc(p.vtype||'')} • ${p.pax||''} راكب — اضغط للتعبئة</span></div>`).join('')||'<span class="muted">القوالب السريعة تظهر هنا تلقائياً من أكثر المسارات تكراراً.</span>';
  $('iForm').innerHTML=`
 <div class="card"><div class="bar" style="justify-content:space-between"><h3 style="margin:0">1. نوع النقل والمركبة</h3><div class="seg"><button type="button" id="mCar" onclick="setMode('car')">نقل خاص (سيارة)</button><button type="button" id="mBus" onclick="setMode('bus')">نقل جماعي (باص)</button></div></div>
-<div class="grid">${sel('type','نوع الخدمة',TYPES,t.type||'arr')}<div><label>فئة المركبة</label><select name="vtype" id="iVt"></select></div>
+<div class="grid">${sel('type','نوع الخدمة',visTypes(t.type),t.type||'arr')}<div><label>فئة المركبة</label><select name="vtype" id="iVt"></select></div>
 <div class="bus"><label>نوع الحجز</label><select name="scope">${['حجز باص كامل (تشارتر)','مقاعد محددة ضمن رحلة'].map(x=>`<option ${x===t.scope?'selected':''}>${x}</option>`).join('')}</select></div>
 ${fld('pax','عدد الركاب / المقاعد',t.pax||1,'number')}${fld('bags','عدد الحقائب',t.bags,'number','class="car"')}</div></div>
 <div class="card"><h3 style="margin-top:0">2. المسار والموعد</h3><div class="grid">${fld('from','نقطة الانطلاق',t.from,'text','class="full"')}${fld('to','الوجهة النهائية',t.to,'text','class="full"')}
@@ -412,13 +420,32 @@ function exportCSV(){const h=['رقم','التاريخ','الوقت','النوع
 function dl(c,n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click()}
 function backup(){dl(JSON.stringify(D),`transport-backup-${today()}.json`,'application/json')}
 function restore(i){const r=new FileReader();r.onload=()=>{if(confirm('استبدال كل البيانات الحالية بالنسخة؟')){D=JSON.parse(r.result);save();render()}};r.readAsText(i.files[0])}
-function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);$('sHotels').value=(D.settings.hotels||[]).join('\n');
+function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);
  const l=D.settings.logo||'logo.png';[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
-function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,cur:$('sCur').value,hotels:$('sHotels').value.split('\n').map(x=>x.trim()).filter(Boolean),days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
+function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,cur:$('sCur').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
 function setLogo(inp){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render()};im.src=r.result};r.readAsDataURL(inp.files[0])}
 const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||'logo.png'}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
 
-Object.entries(STATUS).forEach(([k,v])=>$('fs').add(new Option(v,k)));Object.entries(TYPES).forEach(([k,v])=>$('fy').add(new Option(v,k)));
+function defLists(){return {types:Object.keys(DEF_TYPES).map(k=>({k,ar:DEF_TYPES[k],en:DEF_TYPES_EN[k]})),locs:[...new Set([...(D.settings.hotels||[]),...HOTELS,...LOCS])],cars:[...DEF_CARS],buses:[...DEF_BUSES]}}
+function applyLists(){TYPES={};TYPES_EN={};D.lists.types.forEach(x=>{TYPES[x.k]=x.ar;TYPES_EN[x.k]=x.en||x.ar});CARS=D.lists.cars;BUSES=D.lists.buses;VTYPES=[...CARS,...BUSES];
+ $('fy').innerHTML='<option value="">كل الأنواع</option>'+D.lists.types.map(x=>`<option value="${x.k}">${esc(x.ar)}</option>`).join('')}
+const visTypes=v=>Object.fromEntries(D.lists.types.filter(x=>!x.hide||x.k===v).map(x=>[x.k,x.ar]));
+function renderTypes(){$('lTypes').innerHTML=tbl(['الاسم بالعربي','الاسم بالإنجليزي (يطلع في الفوتشر)','عدد الرحلات',''],D.lists.types.map((x,i)=>`<tr${x.hide?' style="opacity:.5"':''}><td><input data-i="${i}" data-f="ar" value="${esc(x.ar)}"></td><td><input data-i="${i}" data-f="en" dir="ltr" value="${esc(x.en)}"></td><td>${D.trips.filter(t=>t.type===x.k).length}</td><td><button class="btn s g" onclick="togType(${i})">${x.hide?'إظهار':'إخفاء'}</button></td></tr>`))}
+function renderLists(){renderTypes();$('lLocs').value=D.lists.locs.join('\n');$('lCars').value=D.lists.cars.join('\n');$('lBuses').value=D.lists.buses.join('\n')}
+function collectTypes(){document.querySelectorAll('#lTypes input').forEach(i=>D.lists.types[i.dataset.i][i.dataset.f]=i.value.trim())}
+function addType(){collectTypes();D.lists.types.push({k:'c'+uid(),ar:'',en:''});renderTypes();const ins=$('lTypes').querySelectorAll('input[data-f=ar]');ins[ins.length-1].focus()}
+function togType(i){collectTypes();D.lists.types[i].hide=!D.lists.types[i].hide;renderTypes()}
+const lines=id=>[...new Set($(id).value.split('\n').map(x=>x.trim()).filter(Boolean))];
+function saveLists(){collectTypes();D.lists.types=D.lists.types.filter(x=>x.ar||D.trips.some(t=>t.type===x.k));
+ if(D.lists.types.some(x=>!x.ar)){alert('اكتب اسم كل نوع خدمة');return}
+ const cars=lines('lCars'),buses=lines('lBuses');if(!cars.length||!buses.length){alert('لازم فئة وحدة على الأقل للسيارات وللباصات');return}
+ D.lists.locs=lines('lLocs');D.lists.cars=cars;D.lists.buses=buses;applyLists();save();render();renderLists();
+ if($('iForm').innerHTML)buildIssue({...formData($('iForm')),mode:IM});alert('تم حفظ القوائم')}
+function resetLists(){if(!confirm('ترجيع القوائم للقوائم الافتراضية؟ أنواع الخدمة اللي أضفتها وعليها رحلات بتبقى.'))return;
+ const keep=D.lists.types.filter(x=>x.k.startsWith('c')&&D.trips.some(t=>t.type===x.k));D.lists=defLists();D.lists.types.push(...keep);applyLists();save();render();renderLists()}
+
+D.lists=D.lists||defLists();
+Object.entries(STATUS).forEach(([k,v])=>$('fs').add(new Option(v,k)));applyLists();
 render();
 </script>
 </body>
