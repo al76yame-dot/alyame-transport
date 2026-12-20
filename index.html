@@ -297,9 +297,9 @@ ${fld('pax','عدد الركاب / المقاعد',t.pax||1,'number')}${fld('bag
 <div class="card"><h3 style="margin-top:0">2. المسار والموعد</h3><div class="grid">${fld('from','نقطة الانطلاق',t.from,'text','class="full"')}${fld('to','الوجهة النهائية',t.to,'text','class="full"')}
 ${fld('date','تاريخ التشغيل (من)',t.date||today(),'date')}<div class="once"><label>إلى تاريخ</label><input name="date_to" type="date" value="${esc(t.date_to)}"><span id="iDays" class="muted"></span></div>${fld('time','وقت الاستقبال',t.time,'time')}${fld('flight','رقم الرحلة / المرجع',t.flight)}
 <div><label>التكرار</label><select name="rep"><option value="">مرة واحدة</option><option value="d" ${t.rep==='d'?'selected':''}>تشغيل يومي</option><option value="w" ${t.rep==='w'?'selected':''}>تشغيل أسبوعي</option></select></div>
-<div class="rep"><label>حتى تاريخ</label><input name="until" type="date" value="${esc(t.until)}"></div>
+<div><label>أوقات تشغيل إضافية في نفس اليوم</label><input name="times" dir="ltr" placeholder="مثال: 14:00، 20:00" value="${esc(t.times)}"></div><div class="rep"><label>حتى تاريخ</label><input name="until" type="date" value="${esc(t.until)}"></div>
 <div class="repw full"><label>أيام التشغيل</label><div>${WD.map((d,i)=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-inline-end:12px;color:var(--t)"><input type="checkbox" name="wd" value="${i}" style="width:auto" ${(t.wd||[]).includes(String(i))?'checked':''}>${d}</label>`).join('')}</div></div>
-<div class="rep full"><span id="iRepInfo" class="chip w"></span></div></div></div>
+<div class="full"><span id="iRepInfo" class="chip w"></span></div></div></div>
 <div class="card"><div class="bar" style="justify-content:space-between"><h3 style="margin:0">3. العميل والتشغيل</h3><span id="iChk"></span></div><div class="grid">
 ${fld('pax_name','اسم المسافر / المجموعة',t.pax_name)}${fld('phone','جوال العميل (واتساب)',t.phone,'tel')}${fld('company','الشركة / الوكيل (B2B)',t.company)}${fld('ref','رقم الحجز',t.ref)}
 <div><label>سائق الشركة</label><select name="driver">${opts('drivers',t.driver,x=>x.name)}</select></div>
@@ -316,12 +316,15 @@ const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 function repDates(f){if(!f.rep||!f.until||f.until<f.date)return [f.date];const out=[],d=new Date(f.date+'T00:00'),end=new Date(f.until+'T00:00');
  const days=f.rep==='w'?(f.wd.length?f.wd.map(Number):[d.getDay()]):null;
  while(d<=end&&out.length<366){if(!days||days.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out}
+function slots(f){const ex=(toEn(String(f.times||'').replace(/[،,;]+/g,' ').replace(/\s+/g,'|')).split('|')).map(x=>x.match(/^(\d{1,2})[:.](\d{2})$/)).filter(Boolean).map(m=>m[1].padStart(2,'0')+':'+m[2]);
+ return [...new Set([f.time||'',...ex])].filter((x,i,a)=>x||a.length===1).sort()}
+const repName=(f,n)=>[f.rep==='d'?'يومي':f.rep==='w'?'أسبوعي':'',n>1?n+' مرات يومياً':''].filter(Boolean).join(' • ');
 function issueData(){const fd=new FormData($('iForm')),f=Object.fromEntries(fd);f.wd=fd.getAll('wd');if(f.rep)f.date_to='';f.typeTxt=(f.typeTxt||'').trim();f.type=typeKey(f.typeTxt);f.mode=IM;if(IM==='car')delete f.scope;else delete f.bags;return f}
 function syncIssue(){const f=issueData();
  document.querySelectorAll('#iForm .once').forEach(e=>e.style.display=f.rep?'none':'');if(f.rep)f.date_to='';
  $('iDays').textContent=f.date_to?(f.date_to<f.date?' تاريخ (إلى) قبل (من)!':` المدة: ${dayCount(f)} أيام`):'';
  document.querySelectorAll('#iForm .rep').forEach(e=>e.style.display=f.rep?'':'none');document.querySelectorAll('#iForm .repw').forEach(e=>e.style.display=f.rep==='w'?'':'none');
- if(f.rep){const ds=repDates(f);$('iRepInfo').textContent=!f.until?'حدد تاريخ نهاية التكرار':`سيتم إنشاء ${ds.length} تشغيلة من ${ds[0]} إلى ${ds[ds.length-1]}، لكل تشغيلة فوتشر خاص`}
+ {const ds=repDates(f),sl=slots(f);if(f.rep||sl.length>1)$('iRepInfo').textContent=f.rep&&!f.until?'حدد تاريخ نهاية التكرار':`سيتم إنشاء ${ds.length*sl.length} تشغيلة من ${ds[0]} إلى ${ds[ds.length-1]}، لكل تشغيلة فوتشر خاص`;else $('iRepInfo').textContent='';$('iRepInfo').style.display=$('iRepInfo').textContent?'':'none'}
  const c=D.trips.filter(x=>x.date===f.date&&f.time&&x.time&&!['canc','done','ns'].includes(x.status)&&Math.abs(toMin(x.time)-toMin(f.time))<90&&((f.driver&&x.driver===f.driver)||(f.vehicle&&x.vehicle===f.vehicle)));
  const v=byId('vehicles',f.vehicle),over=v&&num(f.pax)>num(v.cap);
  $('iChk').innerHTML=f.driver&&f.supplier?'<span class="chip bad">اختر سائق الشركة أو مورد خارجي، مو الاثنين</span>':c.length?`<span class="chip bad">تعارض مع رحلة #${c[0].no} الساعة ${c[0].time}</span>`:over?`<span class="chip bad">الركاب أكثر من سعة المركبة (${v.cap})</span>`:(f.driver||f.supplier)?'<span class="chip ok">المركبة متاحة • لا يوجد تعارض</span>':'<span class="chip w">ما تم تعيين سائق بعد</span>';
@@ -333,9 +336,9 @@ function issueVoucher(){const f=issueData();if(!f.typeTxt){alert('اكتب أو 
  if(!f.pax_name||!f.date||!f.from||!f.to){alert('اسم العميل والتاريخ ونقطة الانطلاق والوجهة مطلوبة');return}
  if(f.driver&&f.supplier){alert('اختر سائق الشركة أو مورد خارجي، مو الاثنين');return}
  if(f.rep&&!f.until){alert('حدد تاريخ نهاية التكرار');return}
- const ds=repDates(f);if(ds.length>1&&!confirm(`سيتم إنشاء ${ds.length} تشغيلة (${f.rep==='d'?'يومي':'أسبوعي'}) من ${ds[0]} إلى ${ds[ds.length-1]}. متابعة؟`))return;
- const series=ds.length>1?uid():'',base={...f};delete base.rep;delete base.until;delete base.wd;base.status=f.driver||f.supplier?'asg':'conf';
- const made=ds.map(date=>{const t={...base,date,series,repLabel:series?(f.rep==='d'?'يومي':'أسبوعي'):'',vch:nextV(),id:uid(),no:++D.seq,created:new Date().toISOString(),log:[{at:new Date().toLocaleString('ar'),s:base.status}]};D.vseq=(D.vseq||0)+1;D.trips.push(t);return t});
+ const ds=repDates(f),sl=slots(f),N=ds.length*sl.length;if(N>1&&!confirm(`سيتم إنشاء ${N} تشغيلة (${ds.length} يوم × ${sl.length} وقت: ${sl.join('، ')}) من ${ds[0]} إلى ${ds[ds.length-1]}. متابعة؟`))return;
+ const series=N>1?uid():'',base={...f};delete base.rep;delete base.until;delete base.wd;delete base.times;base.status=f.driver||f.supplier?'asg':'conf';
+ const made=ds.flatMap(date=>sl.map(time=>({date,time}))).map(({date,time})=>{const t={...base,date,time,series,repLabel:series?repName(f,sl.length):'',vch:nextV(),id:uid(),no:++D.seq,created:new Date().toISOString(),log:[{at:new Date().toLocaleString('ar'),s:base.status}]};D.vseq=(D.vseq||0)+1;D.trips.push(t);return t});
  const t=made[0];save();render();
  buildIssue({mode:IM});$('iPrev').innerHTML=voucherCard(t);
  $('iDone').innerHTML=`<div class="alert" style="background:#e6f9ec;border-color:#006d30;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${made.length>1?`تم إنشاء ${made.length} تشغيلة ${t.repLabel} من ${made[0].date} إلى ${made[made.length-1].date} — الفوتشرات <span class="mono">${made[0].vch}</span> إلى <span class="mono">${made[made.length-1].vch}</span>`:`تم إصدار الفوتشر <span class="mono">${t.vch}</span> وحفظه في الرحلات (رحلة #${t.no})`}</b>
@@ -413,7 +416,7 @@ function saveRcpt(id){const t=byId('trips',id),f=formData();if(!num(f.amt)){aler
  D.rseq=(D.rseq||0)+1;t.rcpt={no:'RCT-'+new Date().getFullYear()+'-'+String(D.rseq).padStart(4,'0'),amt:num(f.amt),cur:f.cur,method:f.method,tref:f.tref,from:f.from_name,note:f.rnote,at:new Date().toLocaleString('en-GB',{hour12:false}).slice(0,17)};
  t.paid=f.method.startsWith('آجل')?'credit':'yes';save();$('dlg').close();render();printHTML(rcptCard(t))}
 function runInfo(t){if(t.series){const l=seriesTrips(t.series).filter(x=>x.status!=='canc');const ds=l.map(x=>x.date);const days=[...new Set(ds.map(d=>new Date(d+'T00:00').getDay()))].sort().map(i=>WD[i]);
- return {s:ds[0]||t.date,e:ds[ds.length-1]||t.date,days:`${t.repLabel||''} — ${t.repLabel==='يومي'?'كل يوم':days.join('، ')} (${l.length} تشغيلة${EN()?' / runs':''})`}}
+ return {s:ds[0]||t.date,e:ds[ds.length-1]||t.date,days:`${t.repLabel||''} — ${(t.repLabel||'').startsWith('يومي')?'كل يوم':days.join('، ')} (${l.length} تشغيلة${EN()?' / runs':''})`}}
  return {s:t.date,e:t.date_to||t.date,days:`${dayCount(t)} ${dayCount(t)>1?'أيام':'يوم'} ${EN()?'/ '+dayCount(t)+' day(s)':''}`}}
 function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),credit=r.method.startsWith('آجل');
  const q=window.qrcode?(()=>{const x=qrcode(0,'M');x.addData(`${r.no}|${t.vch||''}|${money(r.amt,r.cur||t.cur)}|${t.date}`);x.make();return x.createSvgTag(2,0)})():'';
