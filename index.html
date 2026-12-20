@@ -53,7 +53,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 .qr .code{background:#fff;border:1px solid var(--b);padding:4px;line-height:0}
 .price{font-size:22px;font-weight:700;color:var(--p)}
 .vc-f{padding:10px 16px;border-top:1px solid var(--b);font-size:12px;color:var(--m);display:flex;justify-content:space-between;background:#fcf2eb}
-#print .vc{max-width:720px;margin:auto}
+#print .vc{max-width:720px;margin:auto;break-inside:avoid}#print .vc+.vc{break-before:page;margin-top:20px}
 .vc .en{display:block;direction:ltr;font-size:11px;color:var(--m);font-weight:400}.vc-h .en{color:#f5c04a}.vc-h h2 .en{font-size:13px;color:#fff}
 #print{display:none}
 @media print{header,main,dialog{display:none!important}#print{display:block}body{background:#fff}#print table{font-size:12px}#print th,#print td{border:1px solid #999}}
@@ -141,6 +141,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
 <label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">الشعار الافتراضي</button></div>
 <div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>جوال العمليات</label><input id="sPh"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
+<div style="margin-top:10px"><label class="muted">فنادق الشركة المعتمدة (كل فندق في سطر) — تطلع أول شي في اقتراحات نقطة الانطلاق والوجهة</label><textarea id="sHotels" rows="5" placeholder="مثال: فندق النيل ريتز - التحرير"></textarea></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
 </main>
@@ -150,17 +151,19 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 <div id="print"></div>
 
 <script>
-const TYPES={arr:'استقبال مطار',dep:'توديع مطار',inner:'تنقل داخلي',tour:'جولة سياحية',half:'جولة نصف يوم',excursion:'رحلة يوم كامل',nile:'نقل للمركب النيلي',port:'نقل ميناء / محطة قطار',intercity:'بين المدن',hourly:'سيارة بالساعة',group:'نقل جماعي'};
-const TYPES_EN={arr:'Airport Arrival',dep:'Airport Departure',inner:'City Transfer',tour:'Sightseeing Tour',half:'Half-Day Tour',excursion:'Full-Day Excursion',nile:'Nile Cruise Transfer',port:'Port / Train Station Transfer',intercity:'Intercity Transfer',hourly:'Hourly Car Hire',group:'Group Transfer'};
+const TYPES={arr:'استقبال مطار',dep:'توديع مطار',inner:'تنقل داخلي',tour:'جولة سياحية',half:'جولة نصف يوم',excursion:'رحلة يوم كامل',nile:'نقل للمركب النيلي',hotel:'من فندق إلى فندق',port:'نقل ميناء / محطة قطار',intercity:'بين المدن',hourly:'سيارة بالساعة',group:'نقل جماعي'};
+const TYPES_EN={arr:'Airport Arrival',dep:'Airport Departure',inner:'City Transfer',tour:'Sightseeing Tour',half:'Half-Day Tour',excursion:'Full-Day Excursion',nile:'Nile Cruise Transfer',hotel:'Hotel to Hotel Transfer',port:'Port / Train Station Transfer',intercity:'Intercity Transfer',hourly:'Hourly Car Hire',group:'Group Transfer'};
 const CURS=['EGP','USD','LYD','EUR'];
 const CUR_AR={EGP:'جنيه مصري',USD:'دولار أمريكي',LYD:'دينار ليبي',EUR:'يورو'};
 const curOpts=v=>CURS.map(c=>`<option value="${c}" ${c===v?'selected':''}>${CUR_AR[c]} (${c})</option>`).join('');
 const LOCS=['مطار القاهرة الدولي - صالة 1','مطار القاهرة الدولي - صالة 2','مطار القاهرة الدولي - صالة 3','مطار سفنكس الدولي','مطار برج العرب - الإسكندرية','مطار العلمين الدولي','مطار الغردقة الدولي','مطار شرم الشيخ الدولي','مطار مرسى علم الدولي','مطار الأقصر الدولي','مطار أسوان الدولي','محطة قطار رمسيس','ميناء الإسكندرية','ميناء سفاجا','أهرامات الجيزة','المتحف المصري الكبير','المتحف المصري - التحرير','خان الخليلي','قلعة صلاح الدين','وسط البلد - القاهرة','الزمالك','مصر الجديدة','مدينة نصر','التجمع الخامس','المعادي','الشيخ زايد','6 أكتوبر','العاصمة الإدارية','العين السخنة','الإسكندرية - الكورنيش','الساحل الشمالي','مرسى مطروح','سيوة','الفيوم','الغردقة - الممشى السياحي','الجونة','سهل حشيش','مكادي','سفاجا','مرسى علم','شرم الشيخ - خليج نعمة','دهب','سانت كاترين','الأقصر - المرسى النيلي','معبد الكرنك','وادي الملوك','أسوان - المرسى النيلي','معبد أبو سمبل'];
+const HOTELS=['فندق ماريوت مينا هاوس - الأهرامات','فندق شتيجنبرجر بيراميدز','فندق لو ميريديان بيراميدز','فندق فورسيزونز نايل بلازا - جاردن سيتي','فندق ريتز كارلتون النيل - التحرير','فندق شتيجنبرجر التحرير','فندق كمبينسكي النيل','فندق فيرمونت نايل سيتي','فندق سوفيتيل الجزيرة - الزمالك','فندق ماريوت القاهرة - الزمالك','فندق هيلتون رمسيس','فندق كونراد القاهرة','فندق فيرمونت مصر الجديدة','فندق تريومف - التجمع','فندق فورسيزونز سان ستيفانو - الإسكندرية','فندق شتيجنبرجر سيسيل - الإسكندرية','فندق ونتر بالاس - الأقصر','فندق هيلتون الأقصر','فندق شتيجنبرجر نايل بالاس - الأقصر','فندق سوفيتيل أولد كتاراكت - أسوان','فندق موفنبيك أسوان','فندق شتيجنبرجر الضو - الغردقة','فندق هيلتون الغردقة','فندق ريكسوس شرم الشيخ','فندق سافوي شرم الشيخ','فندق فورسيزونز شرم الشيخ','فندق ستيلا دي ماري - العين السخنة'];
+function hotelList(){return [...(D.settings.hotels||[]),...HOTELS]}
 const L=(ar,en)=>`${ar} <span class="en">${en}</span>`;
 const money=(v,c)=>`${num(v).toLocaleString('en')} ${c||D.settings.cur||'EGP'}`;
 function sumCur(l,k){const m={};l.forEach(t=>{const c=t.cur||D.settings.cur||'EGP';m[c]=(m[c]||0)+(typeof k==='function'?k(t):num(t[k]))});return Object.entries(m).map(([c,v])=>v.toLocaleString('en')+' '+c).join(' + ')||'0'}
 function normPh(p){p=String(p||'').replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(/^01\d{9}$/.test(p))return '20'+p.slice(1);if(/^05\d{8}$/.test(p))return '966'+p.slice(1);return p}
-function locList(){const s=new Set(LOCS);D.trips.forEach(t=>{t.from&&s.add(t.from);t.to&&s.add(t.to)});$('locs').innerHTML=[...s].map(x=>`<option value="${esc(x)}">`).join('');document.querySelectorAll('input[name=from],input[name=to]').forEach(i=>i.setAttribute('list','locs'))}
+function locList(){const s=new Set([...hotelList(),...LOCS]);D.trips.forEach(t=>{t.from&&s.add(t.from);t.to&&s.add(t.to)});$('locs').innerHTML=[...s].map(x=>`<option value="${esc(x)}">`).join('');document.querySelectorAll('input[name=from],input[name=to]').forEach(i=>i.setAttribute('list','locs'))}
 const STATUS={new:'جديد',conf:'مؤكد',asg:'معيّن له سائق',way:'في الطريق',done:'منفذ',canc:'ملغي',ns:'لم يحضر العميل'};
 const CARS=['سيدان (إلنترا / كورولا)','ليموزين','سيارة فاخرة (مرسيدس)','SUV','فان 7 راكب (ستاريا / H1)'];
 const BUSES=['هايس 14 راكب','ميكروباص سياحي','كوستر 22-28 راكب','ميني باص 33 راكب','أتوبيس سياحي 49 راكب'];
@@ -211,7 +214,7 @@ function renderDash(){const t0=today(),t1=addDays(t0,1);const td=D.trips.filter(
 
 const sortT=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
 function tripTable(list){return tbl(['#','التاريخ','الوقت','النوع','العميل / الشركة','الركاب','الطيران','المسار','السائق','المركبة','الحالة',''],list.map(t=>`<tr>
-<td>${t.no}</td><td>${t.date}</td><td><b>${t.time||''}</b></td><td>${TYPES[t.type]}</td>
+<td>${t.no}</td><td>${t.date}</td><td><b>${t.time||''}</b></td><td>${TYPES[t.type]}${t.series?`<div class="muted">تشغيل ${t.repLabel} (${seriesTrips(t.series).length})</div>`:''}</td>
 <td>${esc(t.pax_name)}<div class="muted">${esc(t.company)} ${esc(t.phone)}</div></td><td>${t.pax||''}${t.bags?`<div class="muted">${t.bags} شنطة</div>`:''}</td>
 <td>${esc(t.flight)}</td><td>${route(t)}</td><td>${assignee(t)}</td><td>${vehLabel(t)}</td>
 <td><select onchange="setStatus('${t.id}',this.value)" style="width:auto">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===t.status?'selected':''}>${v}</option>`).join('')}</select></td>
@@ -248,7 +251,7 @@ ${fld('signboard','الاسم على لوحة الاستقبال',t.signboard)}
 <div class="full"><label>ملاحظات</label><textarea name="notes" rows="2">${esc(t.notes)}</textarea></div>
 </div>
 ${t.log?`<p class="muted">السجل: ${t.log.map(l=>l.at+' '+STATUS[l.s]).join(' | ')}</p>`:''}
-<div class="act">${id?`<button class="btn r" type="button" onclick="delItem('trips','${id}')">حذف</button><button class="btn g" type="button" onclick="dupTrip('${id}')">نسخ كرحلة عودة</button>`:''}
+<div class="act">${id?`<button class="btn r" type="button" onclick="delItem('trips','${id}')">حذف</button><button class="btn g" type="button" onclick="dupTrip('${id}')">نسخ كرحلة عودة</button>${t.series?`<button class="btn g" type="button" onclick="cancelSeries('${id}')">إلغاء التشغيلات القادمة</button><button class="btn g" type="button" onclick="printSeries('${t.series}')">طباعة فوتشرات السلسلة</button>`:''}`:''}
 <button class="btn g" type="button" onclick="$('dlg').close()">إلغاء</button><button class="btn" type="button" onclick="saveTrip('${id||''}')">حفظ</button></div>`;
  locList();$('dlg').showModal()}
 
@@ -266,7 +269,11 @@ function buildIssue(t={}){IM=t.mode||'car';
 <div class="bus"><label>نوع الحجز</label><select name="scope">${['حجز باص كامل (تشارتر)','مقاعد محددة ضمن رحلة'].map(x=>`<option ${x===t.scope?'selected':''}>${x}</option>`).join('')}</select></div>
 ${fld('pax','عدد الركاب / المقاعد',t.pax||1,'number')}${fld('bags','عدد الحقائب',t.bags,'number','class="car"')}</div></div>
 <div class="card"><h3 style="margin-top:0">2. المسار والموعد</h3><div class="grid">${fld('from','نقطة الانطلاق',t.from,'text','class="full"')}${fld('to','الوجهة النهائية',t.to,'text','class="full"')}
-${fld('date','تاريخ التحرك',t.date||today(),'date')}${fld('time','وقت الاستقبال',t.time,'time')}${fld('flight','رقم الرحلة / المرجع',t.flight)}</div></div>
+${fld('date','تاريخ التحرك',t.date||today(),'date')}${fld('time','وقت الاستقبال',t.time,'time')}${fld('flight','رقم الرحلة / المرجع',t.flight)}
+<div><label>التكرار</label><select name="rep"><option value="">مرة واحدة</option><option value="d" ${t.rep==='d'?'selected':''}>تشغيل يومي</option><option value="w" ${t.rep==='w'?'selected':''}>تشغيل أسبوعي</option></select></div>
+<div class="rep"><label>حتى تاريخ</label><input name="until" type="date" value="${esc(t.until)}"></div>
+<div class="repw full"><label>أيام التشغيل</label><div>${WD.map((d,i)=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-inline-end:12px;color:var(--t)"><input type="checkbox" name="wd" value="${i}" style="width:auto" ${(t.wd||[]).includes(String(i))?'checked':''}>${d}</label>`).join('')}</div></div>
+<div class="rep full"><span id="iRepInfo" class="chip w"></span></div></div></div>
 <div class="card"><div class="bar" style="justify-content:space-between"><h3 style="margin:0">3. العميل والتشغيل</h3><span id="iChk"></span></div><div class="grid">
 ${fld('pax_name','اسم المسافر / المجموعة',t.pax_name)}${fld('phone','جوال العميل (واتساب)',t.phone,'tel')}${fld('company','الشركة / الوكيل (B2B)',t.company)}${fld('ref','رقم الحجز',t.ref)}
 <div><label>سائق الشركة</label><select name="driver">${opts('drivers',t.driver,x=>x.name)}</select></div>
@@ -278,8 +285,15 @@ ${fld('notes','تعليمات الاستقبال والملاحظات',t.notes,'
 function setMode(m,vt){const cur=vt||$('iVt').value;IM=m;$('mCar').classList.toggle('on',m==='car');$('mBus').classList.toggle('on',m==='bus');
  const l=m==='bus'?BUSES:CARS;$('iVt').innerHTML=l.map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
  document.querySelectorAll('#iForm .bus').forEach(e=>e.style.display=m==='bus'?'':'none');document.querySelectorAll('#iForm .car').forEach(e=>e.style.display=m==='car'?'':'none');syncIssue()}
-function issueData(){const f=formData($('iForm'));f.mode=IM;if(IM==='car')delete f.scope;else delete f.bags;return f}
+const WD=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function repDates(f){if(!f.rep||!f.until||f.until<f.date)return [f.date];const out=[],d=new Date(f.date+'T00:00'),end=new Date(f.until+'T00:00');
+ const days=f.rep==='w'?(f.wd.length?f.wd.map(Number):[d.getDay()]):null;
+ while(d<=end&&out.length<366){if(!days||days.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out}
+function issueData(){const fd=new FormData($('iForm')),f=Object.fromEntries(fd);f.wd=fd.getAll('wd');f.mode=IM;if(IM==='car')delete f.scope;else delete f.bags;return f}
 function syncIssue(){const f=issueData();
+ document.querySelectorAll('#iForm .rep').forEach(e=>e.style.display=f.rep?'':'none');document.querySelectorAll('#iForm .repw').forEach(e=>e.style.display=f.rep==='w'?'':'none');
+ if(f.rep){const ds=repDates(f);$('iRepInfo').textContent=!f.until?'حدد تاريخ نهاية التكرار':`سيتم إنشاء ${ds.length} تشغيلة من ${ds[0]} إلى ${ds[ds.length-1]}، لكل تشغيلة فوتشر خاص`}
  const c=D.trips.filter(x=>x.date===f.date&&f.time&&x.time&&!['canc','done','ns'].includes(x.status)&&Math.abs(toMin(x.time)-toMin(f.time))<90&&((f.driver&&x.driver===f.driver)||(f.vehicle&&x.vehicle===f.vehicle)));
  const v=byId('vehicles',f.vehicle),over=v&&num(f.pax)>num(v.cap);
  $('iChk').innerHTML=f.driver&&f.supplier?'<span class="chip bad">اختر سائق الشركة أو مورد خارجي، مو الاثنين</span>':c.length?`<span class="chip bad">تعارض مع رحلة #${c[0].no} الساعة ${c[0].time}</span>`:over?`<span class="chip bad">الركاب أكثر من سعة المركبة (${v.cap})</span>`:(f.driver||f.supplier)?'<span class="chip ok">المركبة متاحة • لا يوجد تعارض</span>':'<span class="chip w">ما تم تعيين سائق بعد</span>';
@@ -287,11 +301,14 @@ function syncIssue(){const f=issueData();
 function issueVoucher(){const f=issueData();
  if(!f.pax_name||!f.date||!f.from||!f.to){alert('اسم العميل والتاريخ ونقطة الانطلاق والوجهة مطلوبة');return}
  if(f.driver&&f.supplier){alert('اختر سائق الشركة أو مورد خارجي، مو الاثنين');return}
- f.vch=nextV();D.vseq=(D.vseq||0)+1;f.status=f.driver||f.supplier?'asg':'conf';
- const t={...f,id:uid(),no:++D.seq,created:new Date().toISOString(),log:[{at:new Date().toLocaleString('ar'),s:f.status}]};D.trips.push(t);save();render();
+ if(f.rep&&!f.until){alert('حدد تاريخ نهاية التكرار');return}
+ const ds=repDates(f);if(ds.length>1&&!confirm(`سيتم إنشاء ${ds.length} تشغيلة (${f.rep==='d'?'يومي':'أسبوعي'}) من ${ds[0]} إلى ${ds[ds.length-1]}. متابعة؟`))return;
+ const series=ds.length>1?uid():'',base={...f};delete base.rep;delete base.until;delete base.wd;base.status=f.driver||f.supplier?'asg':'conf';
+ const made=ds.map(date=>{const t={...base,date,series,repLabel:series?(f.rep==='d'?'يومي':'أسبوعي'):'',vch:nextV(),id:uid(),no:++D.seq,created:new Date().toISOString(),log:[{at:new Date().toLocaleString('ar'),s:base.status}]};D.vseq=(D.vseq||0)+1;D.trips.push(t);return t});
+ const t=made[0];save();render();
  buildIssue({mode:IM});$('iPrev').innerHTML=voucherCard(t);
- $('iDone').innerHTML=`<div class="alert" style="background:#e6f9ec;border-color:#006d30;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">تم إصدار الفوتشر <span class="mono">${t.vch}</span> وحفظه في الرحلات (رحلة #${t.no})</b>
-<button class="btn s" onclick="voucher('${t.id}')">طباعة / PDF</button><button class="btn s o" onclick="receipt('${t.id}')">إيصال استلام</button><button class="btn s" style="background:#25d366" onclick="waClient('${t.id}')">واتساب للعميل</button><button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب للسائق</button><button class="btn s g" onclick="$('iDone').innerHTML='';syncIssue()">فوتشر جديد</button></div>`}
+ $('iDone').innerHTML=`<div class="alert" style="background:#e6f9ec;border-color:#006d30;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${made.length>1?`تم إنشاء ${made.length} تشغيلة ${t.repLabel} من ${made[0].date} إلى ${made[made.length-1].date} — الفوتشرات <span class="mono">${made[0].vch}</span> إلى <span class="mono">${made[made.length-1].vch}</span>`:`تم إصدار الفوتشر <span class="mono">${t.vch}</span> وحفظه في الرحلات (رحلة #${t.no})`}</b>
+${made.length>1?`<button class="btn s" onclick="printSeries('${series}')">طباعة كل الفوتشرات</button>`:''}<button class="btn s" onclick="voucher('${t.id}')">طباعة / PDF</button><button class="btn s o" onclick="receipt('${t.id}')">إيصال استلام</button><button class="btn s" style="background:#25d366" onclick="waClient('${t.id}')">واتساب للعميل</button><button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب للسائق</button><button class="btn s g" onclick="$('iDone').innerHTML='';syncIssue()">فوتشر جديد</button></div>`}
 function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=qrcode(0,'M');q.addData(`${t.vch}|${t.date}|${t.time||''}|PAX ${t.pax||0}|${money(t.price,t.cur)}`);q.make();return q.createSvgTag(2,0)}
 function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype);
  return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فوتشر خدمة نقل معتمد','Transfer Service Voucher')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر • Issued'}</span></div></div>
@@ -303,6 +320,10 @@ function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vt
 <div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div><div style="text-align:left"><span class="lbl">${L('القيمة المعتمدة','Total')}</span><span class="price mono">${money(t.price,t.cur)}</span></div></div></div>
 <div class="vc-f"><span>${L('العمليات','Operations')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${esc(t.company||'')}</span></div></div>`}
 function printHTML(h){$('print').innerHTML=h;window.print()}
+const seriesTrips=s=>D.trips.filter(t=>t.series===s).sort(sortT);
+function printSeries(s){printHTML(seriesTrips(s).filter(t=>t.status!=='canc').map(t=>voucherCard(t)).join(''))}
+function cancelSeries(id){const t=byId('trips',id),l=seriesTrips(t.series).filter(x=>x.date>=t.date&&!['done','canc'].includes(x.status));
+ if(!confirm(`إلغاء ${l.length} تشغيلة من هذه السلسلة (من ${t.date} وما بعده)؟`))return;l.forEach(x=>{x.status='canc';x.log=(x.log||[]).concat({at:new Date().toLocaleString('ar'),s:'canc'})});save();$('dlg').close();render()}
 function waTo(ph,msg){ph=normPh(ph);if(!ph){alert('ما فيه رقم جوال');return}window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg))}
 function waClient(id){const t=byId('trips',id);const d=byId('drivers',t.driver);
  waTo(t.phone,`${D.settings.co}\nفوتشر نقل رقم ${t.vch||t.no}\n${TYPES[t.type]} - ${t.date} الساعة ${t.time||''}\nمن: ${t.from}\nإلى: ${t.to}\nالمركبة: ${t.vtype||''}${d?`\nالسائق: ${d.name} ${d.phone||''}`:t.extDriver?`\nالسائق: ${t.extDriver}`:''}${t.notes?`\n${t.notes}`:''}\nللتواصل: ${D.settings.ph||''}`)}
@@ -391,11 +412,11 @@ function exportCSV(){const h=['رقم','التاريخ','الوقت','النوع
 function dl(c,n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click()}
 function backup(){dl(JSON.stringify(D),`transport-backup-${today()}.json`,'application/json')}
 function restore(i){const r=new FileReader();r.onload=()=>{if(confirm('استبدال كل البيانات الحالية بالنسخة؟')){D=JSON.parse(r.result);save();render()}};r.readAsText(i.files[0])}
-function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);
+function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);$('sHotels').value=(D.settings.hotels||[]).join('\n');
  const l=D.settings.logo||'logo.png';[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
-function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,cur:$('sCur').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
+function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,cur:$('sCur').value,hotels:$('sHotels').value.split('\n').map(x=>x.trim()).filter(Boolean),days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
 function setLogo(inp){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render()};im.src=r.result};r.readAsDataURL(inp.files[0])}
-const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||new URL('logo.png',location.href).href}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
+const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||'logo.png'}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
 
 Object.entries(STATUS).forEach(([k,v])=>$('fs').add(new Option(v,k)));Object.entries(TYPES).forEach(([k,v])=>$('fy').add(new Option(v,k)));
 render();
