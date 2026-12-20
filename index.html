@@ -57,7 +57,8 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 .vc .en{direction:ltr;unicode-bidi:isolate;font-size:11px;color:var(--m);font-weight:400;margin-inline-start:4px}.vc-h .en{color:#f5c04a}.vc-h h2 .en{font-size:13px;color:#fff;display:block;margin:0}
 .vc-tot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border:2px solid var(--p2);border-radius:8px;padding:8px 14px;background:#fff8e6}
 .rdates{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;border:1px solid var(--b);border-radius:8px;padding:8px 12px;background:#fafbfc}.rdates b{display:block;font-size:15px}
-.vt{width:100%;border-collapse:collapse;font-size:14px}.vt td{padding:8px 10px;border-bottom:1px solid var(--b);vertical-align:top;text-align:right}.vt td.vl{width:30%;white-space:nowrap;color:var(--m);font-size:13px;background:#fafbfc}.vt tr:nth-child(4) td{border-bottom:2px solid var(--p2)}.vt b.big{font-size:16px}
+.stamp{display:block;width:120px;height:auto;margin:4px auto 0;transform:rotate(-8deg);opacity:.88;mix-blend-mode:multiply}
+.vt{width:100%;border-collapse:collapse;font-size:14px}.vt td{padding:8px 10px;border-bottom:1px solid var(--b);vertical-align:top;text-align:right}.vt td.vl{width:30%;white-space:nowrap;color:var(--m);font-size:13px;background:#fafbfc}.vt.vh tr:nth-child(4) td{border-bottom:2px solid var(--p2)}.vt b.big{font-size:16px}
 .vc-tot b{font-size:20px;color:var(--p)}
 .vc-h,.strip,.qr{flex-wrap:wrap}
 body.ar1 .vc .en{display:none}
@@ -355,7 +356,7 @@ function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=
 function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),ri=runInfo(t),runType=ri.type;
  const vr=(a,e,v,c='')=>`<tr><td class="vl">${L(a,e)}</td><td><b class="${c}">${v}</b></td></tr>`;
  return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فوتشر خدمة نقل معتمد','Transfer Service Voucher')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر'+(EN()?' • Issued':'')}</span></div></div>
-<div class="vc-b"><table class="vt">
+<div class="vc-b"><table class="vt vh">
 ${vr('تاريخ بداية الخدمة','Service Start',esc(ri.s),'mono big')}
 ${vr('نوع التشغيل','Operation',esc(runType))}
 ${vr('نوع الخدمة','Service',esc(TYPES[t.type]||t.typeTxt||'—')+' <span class="muted">('+(bus?'نقل جماعي — باص':'نقل خاص — سيارة')+')</span>')}
@@ -440,19 +441,19 @@ function runInfo(t){if(t.series){const l=seriesTrips(t.series).filter(x=>x.statu
  const n=dayCount(t);return {s:t.date,e:multi(t)?t.date_to:t.date,days:`${n} ${n>1&&n<11?'أيام':'يوم'}${EN()?' / '+n+' day(s)':''}`,type:runTypeTxt(t)}}
 function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),credit=r.method.startsWith('آجل');
  const q=window.qrcode?(()=>{const x=qrcode(0,'M');x.addData(`${r.no}|${t.vch||''}|${money(r.amt,r.cur||t.cur)}|${t.date}`);x.make();return x.createSvgTag(2,0)})():'';
- const row=(a,e,b)=>b?`<tr><td class="lbl" style="width:38%">${L(a,e)}</td><td><b>${esc(b)}</b></td></tr>`:'';
+ const row=(a,e,b)=>b?`<tr><td class="vl">${L(a,e)}</td><td><b>${esc(b)}</b></td></tr>`:'';
  return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('إيصال استلام — خدمة نقل','Payment Receipt — Transfer Service')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل'+(EN()?' / On Account':''):'مدفوع'+(EN()?' / Paid':'')}</span></div></div>
 <div class="vc-b"><div class="qr"><div><span class="lbl">${L('استلمنا من','Received from')}</span><b>${esc(r.from)}</b><span class="lbl" style="margin-top:6px">${L('طريقة الدفع','Payment method')}</span><b>${esc(r.method)}${EN()?' / '+(METHODS_EN[r.method]||''):''}${r.tref?' — <span class="mono">'+esc(r.tref)+'</span>':''}</b></div>
 <div style="text-align:left"><span class="lbl">${L('المبلغ المستلم','Amount received')}</span><span class="price mono">${money(r.amt,r.cur||t.cur)}</span><span class="lbl mono">${r.at}</span></div></div>
 <div class="vc-tot"><span>${L('المبلغ المستلم','Amount Received')}</span><b class="mono">${money(r.amt,r.cur||t.cur)}</b></div>
 ${datesBox(t)}
 ${progTbl(t)}
-<b>${L('بيانات خدمة النقل','Service details')}</b><table style="font-size:13px">
+<b>${L('بيانات خدمة النقل','Service details')}</b><table class="vt">
 ${row('نوع الخدمة','Service',TYPES[t.type]+(EN()?' / '+(TYPES_EN[t.type]||''):''))}${row('رقم الفوتشر / الرحلة','Voucher / Trip No.',(t.vch||'')+' / #'+t.no)}${row('اسم المسافر / المجموعة','Guest / Group',t.pax_name)}${row('جوال العميل','Mobile',t.phone)}${row('الشركة / رقم الحجز','Agency / Booking Ref.',[t.company,t.ref].filter(Boolean).join(' / '))}
 ${row('المركبة','Vehicle',(bus?'باص':'سيارة')+' — '+(t.vtype||'')+(t.scope?' — '+t.scope:''))}${row('عدد الركاب / الحقائب','PAX / Bags',(t.pax||0)+(t.bags?' / '+t.bags:''))}
-${row('وقت التشغيل','Time',t.time)}${row('رقم رحلة الطيران','Flight No.',t.flight)}${row('من','From',t.from)}${row('إلى','To',t.to)}${row('السائق','Driver',assignee(t).replace(/<[^>]+>/g,''))}${row('ملاحظة','Note',r.note)}
+${row('وقت التشغيل','Time',t.time)}${row('رقم رحلة الطيران','Flight No.',t.flight)}${row('من','From',t.from)}${row('إلى','To',t.to)}${row('السائق','Driver',drvName(t).replace(/<[^>]+>/g,'')+(drvPhone(t)?' — '+drvPhone(t):''))+row('رقم لوحة السيارة','Plate No.',plateOf(t))}${row('ملاحظة','Note',r.note)}
 </table>
-<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px"><span>${L('توقيع المستلم','Received by')}: ____________</span><span>${L('الختم','Stamp')}: ____________</span>${q?`<div class="code" style="line-height:0;border:1px solid var(--b);padding:4px">${q}</div>`:''}</div></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px"><span>${L('توقيع المستلم','Received by')}: ____________</span><span style="text-align:center"><span class="lbl">${L('الختم','Stamp')}</span><img src="${D.settings.stamp||'stamp.png'}" alt="" class="stamp"></span>${q?`<div class="code" style="line-height:0;border:1px solid var(--b);padding:4px">${q}</div>`:''}</div></div>
 <div class="vc-f"><span>${L('العمليات','Operations')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${L('هذا الإيصال صادر إلكترونياً','Electronically issued receipt')}</span></div></div>`}
 
 function wa(id){const t=byId('trips',id);const d=byId('drivers',t.driver);let ph=normPh(d?.phone||t.extDriver||'');
