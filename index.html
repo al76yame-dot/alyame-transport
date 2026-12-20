@@ -230,7 +230,7 @@ function docAlerts(){const lim=addDays(today(),num(D.settings.days)||30),out=[];
  D.drivers.forEach(d=>[['lic','رخصة القيادة'],['idx','البطاقة الشخصية']].forEach(([k,l])=>{if(d[k]&&d[k]<=lim)out.push([d[k]<today(),`${l} للسائق ${d.name} ينتهي ${d[k]}`])}));return out}
 
 function renderDash(){const t0=today(),t1=addDays(t0,1);const td=D.trips.filter(t=>onDay(t,t0)&&t.status!=='canc');
- const un=D.trips.filter(t=>t.date>=t0&&!t.driver&&!t.supplier&&!['canc','done','ns'].includes(t.status));
+ const un=D.trips.filter(t=>t.date>=t0&&!t.driver&&!t.supplier&&!t.extDriver&&!['canc','done','ns'].includes(t.status));
  const pax=td.reduce((a,t)=>a+num(t.pax),0);const way=td.filter(t=>t.status==='way').length;const done=td.filter(t=>t.status==='done').length;
  $('kpis').innerHTML=[[td.length,'رحلات اليوم'],[pax,'ركاب اليوم'],[un.length,'رحلات بدون سائق'],[way,'في الطريق الآن'],[done,'منفذة اليوم']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  const al=[...un.map(t=>[t.date===t0,`رحلة #${t.no} (${TYPES[t.type]}) ${t.date} ${t.time||''} بدون سائق — ${esc(t.pax_name)}`]),...conflicts().map(x=>[true,x]),...docAlerts()];
@@ -260,16 +260,12 @@ function openTrip(id){const t=id?byId('trips',id):{type:'arr',status:'new',date:
  $('frm').innerHTML=`<h3>${id?'تعديل رحلة #'+t.no:'رحلة جديدة'}</h3>
 <div class="grid">
 ${typeFld(t.type)}${sel('status','الحالة',STATUS,t.status)}
-${fld('date','تاريخ التشغيل (من)',t.date,'date')}${fld('date_to','إلى تاريخ',t.date_to,'date')}${fld('time','الوقت',t.time,'time')}
+${fld('date','تاريخ التشغيل (من)',t.date,'date')}${fld('pdays','عدد أيام التشغيل',t.date_to?dayCount(t):'','number')}${fld('time','الوقت',t.time,'time')}
 ${fld('dur','المدة المتوقعة (دقيقة)',t.dur||'','number')}${fld('flight','رقم رحلة الطيران',t.flight)}
-${fld('pax_name','اسم العميل / رئيس المجموعة',t.pax_name)}${fld('phone','جوال العميل',t.phone,'tel')}
-${fld('company','الشركة / الوكيل (B2B)',t.company)}${fld('ref','رقم الحجز / المرجع',t.ref)}
+${fld('pax_name','اسم العميل / رئيس المجموعة',t.pax_name)}${fld('ref','رقم الحجز / المرجع',t.ref)}
 ${fld('pax','عدد الركاب',t.pax,'number')}${fld('bags','عدد الشنط',t.bags,'number')}
 ${fld('from','من (موقع الاستلام)',t.from,'text','class="full"')}${fld('to','إلى (موقع التوصيل)',t.to,'text','class="full"')}
 <div><label>نوع المركبة المطلوب</label><select name="vtype"><option value="">—</option>${VTYPES.map(v=>`<option ${v===t.vtype?'selected':''}>${v}</option>`).join('')}</select></div>
-<div><label>سائق الشركة</label><select name="driver">${opts('drivers',t.driver,x=>x.name)}</select></div>
-<div><label>مركبة الشركة</label><select name="vehicle">${opts('vehicles',t.vehicle,x=>x.type+' '+x.plate+' ('+x.cap+')')}</select></div>
-<div><label>أو مورد خارجي</label><select name="supplier">${opts('suppliers',t.supplier,x=>x.name)}</select></div>
 ${fld('extDriver','اسم السائق وجواله',t.extDriver)}${fld('plate','رقم لوحة السيارة',t.plate)}
 ${fld('cost','التكلفة',t.cost,'number')}${fld('price','سعر البيع',t.price,'number')}${curSel(t.cur)}
 ${sel('paid','التحصيل',{no:'غير محصل',yes:'محصل',credit:'آجل على الشركة'},t.paid||'no')}
@@ -281,7 +277,7 @@ ${t.log?`<p class="muted">السجل: ${t.log.map(l=>l.at+' '+STATUS[l.s]).join(
 <button class="btn g" type="button" onclick="$('dlg').close()">إلغاء</button><button class="btn" type="button" onclick="saveTrip('${id||''}')">حفظ</button></div>`;
  locList();$('dlg').showModal()}
 
-function formData(f=$('frm')){const o=Object.fromEntries(new FormData(f));if('typeTxt' in o){o.type=typeKey(o.typeTxt,1);delete o.typeTxt}return o}
+function formData(f=$('frm')){const o=Object.fromEntries(new FormData(f));if('typeTxt' in o){o.type=typeKey(o.typeTxt,1);delete o.typeTxt}if('pdays' in o){const n=num(o.pdays);delete o.pdays;o.date_to=n>1&&o.date?addDays(o.date,n-1):''}return o}
 
 let IM='car';
 const nextV=()=>'VCH-'+new Date().getFullYear()+'-'+String((D.vseq||0)+1).padStart(4,'0');
@@ -295,17 +291,13 @@ function buildIssue(t={}){IM=t.mode||'car';IPROG=t.prog?JSON.parse(JSON.stringif
 <div class="bus"><label>نوع الحجز</label><select name="scope">${['حجز باص كامل (تشارتر)','مقاعد محددة ضمن رحلة'].map(x=>`<option ${x===t.scope?'selected':''}>${x}</option>`).join('')}</select></div>
 ${fld('pax','عدد الركاب / المقاعد',t.pax||1,'number')}${fld('bags','عدد الحقائب',t.bags,'number','class="car"')}</div></div>
 <div class="card"><h3 style="margin-top:0">2. المسار والموعد</h3><div class="grid">${fld('from','نقطة الانطلاق',t.from,'text','class="full"')}${fld('to','الوجهة النهائية',t.to,'text','class="full"')}
-${fld('date','تاريخ التشغيل (من)',t.date||today(),'date')}<div class="once"><label>إلى تاريخ</label><input name="date_to" type="date" value="${esc(t.date_to)}"><span id="iDays" class="muted"></span></div>${fld('time','وقت الاستقبال',t.time,'time')}${fld('flight','رقم الرحلة / المرجع',t.flight)}
+${fld('date','تاريخ التشغيل (من)',t.date||today(),'date')}<div class="once"><label>عدد أيام التشغيل</label><input name="pdays" inputmode="numeric" placeholder="مثال: 5" value="${t.date_to?dayCount(t):''}"><span id="iDays" class="muted"></span></div>${fld('time','وقت الاستقبال',t.time,'time')}${fld('flight','رقم الرحلة / المرجع',t.flight)}
 <div><label>التكرار</label><select name="rep"><option value="">مرة واحدة</option><option value="d" ${t.rep==='d'?'selected':''}>تشغيل يومي</option><option value="w" ${t.rep==='w'?'selected':''}>تشغيل أسبوعي</option></select></div>
 <div><label>أوقات تشغيل إضافية في نفس اليوم</label><input name="times" dir="ltr" placeholder="مثال: 14:00، 20:00" value="${esc(t.times)}"></div><div class="rep"><label>حتى تاريخ</label><input name="until" type="date" value="${esc(t.until)}"></div>
 <div class="repw full"><label>أيام التشغيل</label><div>${WD.map((d,i)=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-inline-end:12px;color:var(--t)"><input type="checkbox" name="wd" value="${i}" style="width:auto" ${(t.wd||[]).includes(String(i))?'checked':''}>${d}</label>`).join('')}</div></div>
-<div class="full"><span id="iRepInfo" class="chip w"></span></div>
-<div class="full" style="border-top:1px dashed var(--b);padding-top:10px"><label>برنامج تشغيل متعدد الأيام (استقبال + تنقلات خلال الإقامة + مغادرة)</label><div class="bar"><input name="pdays" inputmode="numeric" placeholder="عدد أيام التشغيل" style="max-width:170px" value="${t.prog?.length||''}"><button type="button" class="btn o" onclick="genProg()">إنشاء البرنامج اليومي</button><span class="muted">يتوزع تلقائي: اليوم الأول استقبال، الأيام الوسط تنقلات، الأخير مغادرة — وكل خانة قابلة للتعديل</span></div><div class="tw" id="iProg"></div></div></div></div>
+<div class="full"><span id="iRepInfo" class="chip w"></span></div></div></div>
 <div class="card"><div class="bar" style="justify-content:space-between"><h3 style="margin:0">3. العميل والتشغيل</h3><span id="iChk"></span></div><div class="grid">
-${fld('pax_name','اسم المسافر / المجموعة',t.pax_name)}${fld('phone','جوال العميل (واتساب)',t.phone,'tel')}${fld('company','الشركة / الوكيل (B2B)',t.company)}${fld('ref','رقم الحجز',t.ref)}
-<div><label>سائق الشركة</label><select name="driver">${opts('drivers',t.driver,x=>x.name)}</select></div>
-<div><label>مركبة الشركة</label><select name="vehicle">${opts('vehicles',t.vehicle,x=>x.type+' '+x.plate+' ('+x.cap+')')}</select></div>
-<div><label>أو مورد خارجي</label><select name="supplier">${opts('suppliers',t.supplier,x=>x.name)}</select></div>
+${fld('pax_name','اسم المسافر / المجموعة',t.pax_name)}${fld('ref','رقم الحجز',t.ref)}
 ${fld('extDriver','اسم السائق وجواله',t.extDriver)}${fld('plate','رقم لوحة السيارة',t.plate)}${fld('price','إجمالي الفوتشر',t.price,'number')}${curSel(t.cur)}${fld('cost','التكلفة',t.cost,'number')}
 ${fld('notes','تعليمات الاستقبال والملاحظات',t.notes,'text','class="full"')}</div></div>`;
  $('iForm').oninput=$('iForm').onchange=syncIssue;locList();renderProg();setMode(IM,t.vtype)}
@@ -320,7 +312,7 @@ function repDates(f){if(!f.rep||!f.until||f.until<f.date)return [f.date];const o
 function slots(f){const ex=(toEn(String(f.times||'').replace(/[،,;]+/g,' ').replace(/\s+/g,'|')).split('|')).map(x=>x.match(/^(\d{1,2})[:.](\d{2})$/)).filter(Boolean).map(m=>m[1].padStart(2,'0')+':'+m[2]);
  return [...new Set([f.time||'',...ex])].filter((x,i,a)=>x||a.length===1).sort()}
 const repName=(f,n)=>[f.rep==='d'?'يومي':f.rep==='w'?'أسبوعي':'',n>1?n+' مرات يومياً':''].filter(Boolean).join(' • ');
-function issueData(){const fd=new FormData($('iForm')),f=Object.fromEntries(fd);delete f.pdays;if(IPROG.length){f.prog=IPROG.map(r=>({...r}));f.date=IPROG[0].date;f.date_to=IPROG[IPROG.length-1].date;f.rep='';f.times='';}f.wd=fd.getAll('wd');if(f.rep)f.date_to='';f.typeTxt=(f.typeTxt||'').trim();f.type=typeKey(f.typeTxt);f.mode=IM;if(IM==='car')delete f.scope;else delete f.bags;return f}
+function issueData(){const fd=new FormData($('iForm')),f=Object.fromEntries(fd);{const n=num(f.pdays);delete f.pdays;f.date_to=n>1&&f.date?addDays(f.date,n-1):'';}f.wd=fd.getAll('wd');if(f.rep)f.date_to='';f.typeTxt=(f.typeTxt||'').trim();f.type=typeKey(f.typeTxt);f.mode=IM;if(IM==='car')delete f.scope;else delete f.bags;return f}
 let IPROG=[];
 function genProg(){const f=issueData(),n=Math.max(1,Math.min(60,num($('iForm').elements.pdays.value)));if(!f.date){alert('حدد تاريخ التشغيل أولاً');return}
  IPROG=Array.from({length:n},(_,i)=>({date:addDays(f.date,i),svc:i===0?TYPES.arr||'استقبال':i===n-1&&n>1?TYPES.dep||'مغادرة':'تنقلات خلال الإقامة',time:i===0?f.time||'':'',from:i===0?f.from||'':f.to||'',to:i===0?f.to||'':i===n-1?f.from||'':'',note:''}));renderProg();syncIssue()}
@@ -331,12 +323,12 @@ const dayNo=(t,d)=>Math.round((new Date(d+'T00:00')-new Date(t.date+'T00:00'))/8
 const progTbl=t=>t.prog?.length?`<div><span class="lbl">${L('برنامج التشغيل','Itinerary')} — ${t.prog.length} ${L('أيام','days')}</span><div class="tw"><table style="font-size:12px;width:100%"><thead><tr><th>${L('اليوم','Day')}</th><th>${L('التاريخ','Date')}</th><th>${L('الخدمة','Service')}</th><th>${L('الوقت','Time')}</th><th>${L('من','From')}</th><th>${L('إلى','To')}</th></tr></thead><tbody>${t.prog.map((r,i)=>`<tr><td>${i+1}</td><td class="mono" style="white-space:nowrap">${esc(r.date)}</td><td><b>${esc(r.svc)}</b>${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</td><td class="mono">${esc(r.time||'—')}</td><td>${esc(r.from||'—')}</td><td>${esc(r.to||'—')}</td></tr>`).join('')}</tbody></table></div></div>`:'';
 function syncIssue(){const f=issueData();
  document.querySelectorAll('#iForm .once').forEach(e=>e.style.display=f.rep?'none':'');if(f.rep)f.date_to='';
- $('iDays').textContent=f.date_to?(f.date_to<f.date?' تاريخ (إلى) قبل (من)!':` المدة: ${dayCount(f)} أيام`):'';
+ $('iDays').textContent=f.date_to?(f.date_to<f.date?' تاريخ (إلى) قبل (من)!':` ${dayCount(f)} أيام — حتى ${f.date_to}`):'';
  document.querySelectorAll('#iForm .rep').forEach(e=>e.style.display=f.rep?'':'none');document.querySelectorAll('#iForm .repw').forEach(e=>e.style.display=f.rep==='w'?'':'none');
  {const ds=repDates(f),sl=slots(f);if(f.rep||sl.length>1)$('iRepInfo').textContent=f.rep&&!f.until?'حدد تاريخ نهاية التكرار':`سيتم إنشاء ${ds.length*sl.length} تشغيلة من ${ds[0]} إلى ${ds[ds.length-1]}، لكل تشغيلة فوتشر خاص`;else $('iRepInfo').textContent='';$('iRepInfo').style.display=$('iRepInfo').textContent?'':'none'}
  const c=D.trips.filter(x=>x.date===f.date&&f.time&&x.time&&!['canc','done','ns'].includes(x.status)&&Math.abs(toMin(x.time)-toMin(f.time))<90&&((f.driver&&x.driver===f.driver)||(f.vehicle&&x.vehicle===f.vehicle)));
  const v=byId('vehicles',f.vehicle),over=v&&num(f.pax)>num(v.cap);
- $('iChk').innerHTML=f.driver&&f.supplier?'<span class="chip bad">اختر سائق الشركة أو مورد خارجي، مو الاثنين</span>':c.length?`<span class="chip bad">تعارض مع رحلة #${c[0].no} الساعة ${c[0].time}</span>`:over?`<span class="chip bad">الركاب أكثر من سعة المركبة (${v.cap})</span>`:(f.driver||f.supplier)?'<span class="chip ok">المركبة متاحة • لا يوجد تعارض</span>':'<span class="chip w">ما تم تعيين سائق بعد</span>';
+ $('iChk').innerHTML=f.driver&&f.supplier?'<span class="chip bad">اختر سائق الشركة أو مورد خارجي، مو الاثنين</span>':c.length?`<span class="chip bad">تعارض مع رحلة #${c[0].no} الساعة ${c[0].time}</span>`:over?`<span class="chip bad">الركاب أكثر من سعة المركبة (${v.cap})</span>`:(f.driver||f.supplier||f.extDriver)?'<span class="chip ok">تم تحديد السائق</span>':'<span class="chip w">ما تم تعيين سائق بعد</span>';
  if(!num(f.price))$('iChk').innerHTML+=' <span class="chip bad">ما تم إدخال قيمة الفوتشر</span>';
  $('iPrev').innerHTML=voucherCard({...f,vch:nextV()},true)}
 function issueVoucher(){const f=issueData();if(!f.typeTxt){alert('اكتب أو اختر نوع الخدمة');return}if(!f.type)f.type=typeKey(f.typeTxt,1);delete f.typeTxt;
@@ -346,7 +338,7 @@ function issueVoucher(){const f=issueData();if(!f.typeTxt){alert('اكتب أو 
  if(f.driver&&f.supplier){alert('اختر سائق الشركة أو مورد خارجي، مو الاثنين');return}
  if(f.rep&&!f.until){alert('حدد تاريخ نهاية التكرار');return}
  const ds=repDates(f),sl=slots(f),N=ds.length*sl.length;if(N>1&&!confirm(`سيتم إنشاء ${N} تشغيلة (${ds.length} يوم × ${sl.length} وقت: ${sl.join('، ')}) من ${ds[0]} إلى ${ds[ds.length-1]}. متابعة؟`))return;
- const series=N>1?uid():'',base={...f};delete base.rep;delete base.until;delete base.wd;delete base.times;base.status=f.driver||f.supplier?'asg':'conf';
+ const series=N>1?uid():'',base={...f};delete base.rep;delete base.until;delete base.wd;delete base.times;base.status=f.driver||f.supplier||f.extDriver?'asg':'conf';
  const made=ds.flatMap(date=>sl.map(time=>({date,time}))).map(({date,time})=>{const t={...base,date,time,series,repLabel:series?repName(f,sl.length):'',vch:nextV(),id:uid(),no:++D.seq,created:new Date().toISOString(),log:[{at:new Date().toLocaleString('ar'),s:base.status}]};D.vseq=(D.vseq||0)+1;D.trips.push(t);return t});
  const t=made[0];save();render();
  buildIssue({mode:IM});$('iPrev').innerHTML=voucherCard(t);
