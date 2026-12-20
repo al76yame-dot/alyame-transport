@@ -57,6 +57,7 @@ dialog form{padding:20px}dialog h3{margin:0 0 14px}
 .vc .en{direction:ltr;unicode-bidi:isolate;font-size:11px;color:var(--m);font-weight:400;margin-inline-start:4px}.vc-h .en{color:#f5c04a}.vc-h h2 .en{font-size:13px;color:#fff;display:block;margin:0}
 .vc-tot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border:2px solid var(--p2);border-radius:8px;padding:8px 14px;background:#fff8e6}
 .rdates{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;border:1px solid var(--b);border-radius:8px;padding:8px 12px;background:#fafbfc}.rdates b{display:block;font-size:15px}
+.coinfo{font-size:11px;color:#fde9c8;margin-top:3px}.vc-f .mono{direction:ltr;unicode-bidi:isolate}
 .stamp{display:block;width:120px;height:auto;margin:4px auto 0;transform:rotate(-8deg);opacity:.88;mix-blend-mode:multiply}
 .vt{width:100%;border-collapse:collapse;font-size:14px}.vt td{padding:8px 10px;border-bottom:1px solid var(--b);vertical-align:top;text-align:right}.vt td.vl{width:30%;white-space:nowrap;color:var(--m);font-size:13px;background:#fafbfc}.vt.vh tr:nth-child(4) td{border-bottom:2px solid var(--p2)}.vt b.big{font-size:16px}
 .vc-tot b{font-size:20px;color:var(--p)}
@@ -158,7 +159,7 @@ body.ar1 .vc .en{display:none}
 <div class="card"><h3 style="margin-top:0">بيانات الشركة على السند</h3>
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
 <label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">الشعار الافتراضي</button></div>
-<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>جوال العمليات</label><input id="sPh"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>لغة الفوتشر والإيصال</label><select id="sLang"><option value="ar">عربي فقط</option><option value="both">عربي + إنجليزي</option></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
+<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>هاتف الشركة</label><input id="sPh"></div><div style="grid-column:1/-1"><label>عنوان الشركة بمصر</label><input id="sAddr" placeholder="مثال: 15 شارع ...، القاهرة، مصر"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>لغة الفوتشر والإيصال</label><select id="sLang"><option value="ar">عربي فقط</option><option value="both">عربي + إنجليزي</option></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
 </main>
@@ -355,7 +356,7 @@ ${made.length>1?`<button class="btn s" onclick="printSeries('${series}')">طبا
 function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=qrcode(0,'M');q.addData(`${t.vch}|${t.date}|${t.time||''}|PAX ${t.pax||0}|${money(t.price,t.cur)}`);q.make();return q.createSvgTag(2,0)}
 function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),ri=runInfo(t),runType=ri.type;
  const vr=(a,e,v,c='')=>`<tr><td class="vl">${L(a,e)}</td><td><b class="${c}">${v}</b></td></tr>`;
- return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فوتشر خدمة نقل معتمد','Transfer Service Voucher')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر'+(EN()?' • Issued':'')}</span></div></div>
+ return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فوتشر خدمة نقل معتمد','Transfer Service Voucher')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2>${coInfo()}</div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر'+(EN()?' • Issued':'')}</span></div></div>
 <div class="vc-b"><table class="vt vh">
 ${vr('تاريخ بداية الخدمة','Service Start',esc(ri.s),'mono big')}
 ${vr('نوع التشغيل','Operation',esc(runType))}
@@ -374,8 +375,8 @@ ${t.notes?vr('تعليمات التشغيل','Instructions',esc(t.notes)):''}
 </table>
 ${progTbl(t)}
 <div class="vc-tot"><span>${L('القيمة الإجمالية للخدمة','Total Amount')}</span><b class="mono">${money(t.price,t.cur)}</b></div>
-<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div></div></div>
-<div class="vc-f"><span>${L('العمليات','Operations')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${esc(t.company||'')}</span></div></div>`}
+<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div><span style="text-align:center"><span class="lbl">${L('الختم','Stamp')}</span><img src="${D.settings.stamp||'stamp.png'}" alt="" class="stamp"></span></div></div>
+<div class="vc-f"><span>${esc(D.settings.addr||'')}</span><span>${L('هاتف','Tel')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span></div></div>`}
 function printHTML(h){$('print').innerHTML=h;window.print()}
 const seriesTrips=s=>D.trips.filter(t=>t.series===s).sort(sortT);
 function printSeries(s){printHTML(seriesTrips(s).filter(t=>t.status!=='canc').map(t=>voucherCard(t)).join(''))}
@@ -439,10 +440,11 @@ function saveRcpt(id){const t=byId('trips',id),f=formData();if(!num(f.amt)){aler
 function runInfo(t){if(t.series){const l=seriesTrips(t.series).filter(x=>x.status!=='canc');const ds=l.map(x=>x.date);const days=[...new Set(ds.map(d=>new Date(d+'T00:00').getDay()))].sort().map(i=>WD[i]);
  return {type:(t.repLabel||'تشغيل')+' — '+((t.repLabel||'').startsWith('يومي')?'كل يوم':days.join('، ')),s:ds[0]||t.date,e:ds[ds.length-1]||t.date,days:`${t.repLabel||''} — ${(t.repLabel||'').startsWith('يومي')?'كل يوم':days.join('، ')} (${l.length} تشغيلة${EN()?' / runs':''})`}}
  const n=dayCount(t);return {s:t.date,e:multi(t)?t.date_to:t.date,days:`${n} ${n>1&&n<11?'أيام':'يوم'}${EN()?' / '+n+' day(s)':''}`,type:runTypeTxt(t)}}
+const coInfo=()=>{const a=D.settings.addr,p=D.settings.ph;return a||p?`<div class="coinfo">${a?esc(a):''}${a&&p?' • ':''}${p?L('هاتف','Tel')+': <span class="mono">'+esc(p)+'</span>':''}</div>`:''};
 function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),credit=r.method.startsWith('آجل');
  const q=window.qrcode?(()=>{const x=qrcode(0,'M');x.addData(`${r.no}|${t.vch||''}|${money(r.amt,r.cur||t.cur)}|${t.date}`);x.make();return x.createSvgTag(2,0)})():'';
  const row=(a,e,b)=>b?`<tr><td class="vl">${L(a,e)}</td><td><b>${esc(b)}</b></td></tr>`:'';
- return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('إيصال استلام — خدمة نقل','Payment Receipt — Transfer Service')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2></div></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل'+(EN()?' / On Account':''):'مدفوع'+(EN()?' / Paid':'')}</span></div></div>
+ return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('إيصال استلام — خدمة نقل','Payment Receipt — Transfer Service')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2>${coInfo()}</div></div><div style="text-align:left"><div class="mono">${r.no}</div><span class="chip ${credit?'w':'ok'}">${credit?'آجل'+(EN()?' / On Account':''):'مدفوع'+(EN()?' / Paid':'')}</span></div></div>
 <div class="vc-b"><div class="qr"><div><span class="lbl">${L('استلمنا من','Received from')}</span><b>${esc(r.from)}</b><span class="lbl" style="margin-top:6px">${L('طريقة الدفع','Payment method')}</span><b>${esc(r.method)}${EN()?' / '+(METHODS_EN[r.method]||''):''}${r.tref?' — <span class="mono">'+esc(r.tref)+'</span>':''}</b></div>
 <div style="text-align:left"><span class="lbl">${L('المبلغ المستلم','Amount received')}</span><span class="price mono">${money(r.amt,r.cur||t.cur)}</span><span class="lbl mono">${r.at}</span></div></div>
 <div class="vc-tot"><span>${L('المبلغ المستلم','Amount Received')}</span><b class="mono">${money(r.amt,r.cur||t.cur)}</b></div>
@@ -475,9 +477,9 @@ function exportCSV(){const h=['رقم','التاريخ','الوقت','النوع
 function dl(c,n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click()}
 function backup(){dl(JSON.stringify(D),`transport-backup-${today()}.json`,'application/json')}
 function restore(i){const r=new FileReader();r.onload=()=>{if(confirm('استبدال كل البيانات الحالية بالنسخة؟')){D=JSON.parse(r.result);save();render()}};r.readAsText(i.files[0])}
-function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);$('sLang').value=D.settings.lang||'ar';
+function loadSettings(){$('sCo').value=D.settings.co;$('sPh').value=D.settings.ph;$('sAddr').value=D.settings.addr||'';$('sDays').value=D.settings.days;$('sCur').innerHTML=curOpts(D.settings.cur);$('sLang').value=D.settings.lang||'ar';
  const l=D.settings.logo||'logo.png';[$('hLogo'),$('sLogoPrev')].forEach(i=>{i.src=l||'';i.style.display=l?'':'none'});$('hTitle').textContent=D.settings.co+' — عمليات النقل'}
-function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,cur:$('sCur').value,lang:$('sLang').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
+function saveSettings(){D.settings={...D.settings,co:$('sCo').value,ph:$('sPh').value,addr:$('sAddr').value.trim(),cur:$('sCur').value,lang:$('sLang').value,days:num($('sDays').value)||30};save();render();alert('تم الحفظ')}
 function setLogo(inp){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render()};im.src=r.result};r.readAsDataURL(inp.files[0])}
 const logoTag=()=>(D.settings.logo||'logo.png')?`<img src="${D.settings.logo||'logo.png'}" alt="" style="height:48px;background:#fff;border-radius:6px;padding:4px">`:'';
 
