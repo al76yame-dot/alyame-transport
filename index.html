@@ -288,7 +288,7 @@ ${t.log?`<p class="muted">السجل: ${t.log.map(l=>l.at+' '+STATUS[l.s]).join(
 function formData(f=$('frm')){const o=Object.fromEntries(new FormData(f));if('typeTxt' in o){o.type=typeKey(o.typeTxt,1);delete o.typeTxt}if('pdays' in o){const n=num(o.pdays);delete o.pdays;o.date_to=n>1&&o.date?addDays(o.date,n-1):''}return o}
 
 let IM='car';
-const nextV=()=>'VCH-'+new Date().getFullYear()+'-'+String((D.vseq||0)+1).padStart(4,'0');
+const nextV=()=>'IMT-'+new Date().getFullYear()+'-'+String((D.vseq||0)+1).padStart(4,'0');
 function presets(){const m={};D.trips.filter(t=>t.from&&t.to).forEach(t=>{const k=t.from+'|'+t.to+'|'+(t.vtype||'');m[k]=m[k]||{n:0,t};m[k].n++;m[k].t=t});return Object.values(m).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.t)}
 function usePreset(i){const p=presets()[i];buildIssue({mode:BUSES.includes(p.vtype)?'bus':'car',type:p.type,vtype:p.vtype,scope:p.scope,pax:p.pax,bags:p.bags,from:p.from,to:p.to,supplier:p.supplier,price:p.price,cur:p.cur,cost:p.cost,notes:p.notes,company:p.company})}
 function buildIssue(t={}){IM=t.mode||'car';IPROG=t.prog?JSON.parse(JSON.stringify(t.prog)):[];
