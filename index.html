@@ -376,7 +376,7 @@ ${t.notes?vr('تعليمات التشغيل','Instructions',esc(t.notes)):''}
 </table>
 ${progTbl(t)}
 <div class="vc-tot"><span>${L('القيمة الإجمالية للخدمة','Total Amount')}</span><b class="mono">${money(t.price,t.cur)}</b></div>
-<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div><span style="text-align:center"><span class="lbl">${L('الختم','Stamp')}</span><img src="${D.settings.stamp||'stamp.png'}" alt="" class="stamp"></span></div></div>
+<div class="qr"><div style="display:flex;gap:10px;align-items:center"><div class="code">${qr(t)}</div><div><span class="lbl">${L('تحقق فوري للسائق والعميل','Scan to verify')}</span><span class="mono">${t.vch}</span></div></div><span style="text-align:center"><span class="lbl">${L('الختم','Stamp')}</span><img src="${D.settings.stamp||'stamp.png?v=2'}" alt="" class="stamp"></span></div></div>
 <div class="vc-f"><span>${esc(D.settings.addr||'')}</span><span>${L('هاتف','Tel')}: <span class="mono">${esc(D.settings.ph||'—')}</span>${D.settings.email?' • <span class="mono">'+esc(D.settings.email)+'</span>':''}</span></div></div>`}
 function printHTML(h){$('print').innerHTML=h;window.print()}
 const seriesTrips=s=>D.trips.filter(t=>t.series===s).sort(sortT);
@@ -456,7 +456,7 @@ ${row('نوع الخدمة','Service',TYPES[t.type]+(EN()?' / '+(TYPES_EN[t.type
 ${row('المركبة','Vehicle',(bus?'باص':'سيارة')+' — '+(t.vtype||'')+(t.scope?' — '+t.scope:''))}${row('عدد الركاب / الحقائب','PAX / Bags',(t.pax||0)+(t.bags?' / '+t.bags:''))}
 ${row('وقت التشغيل','Time',t.time)}${row('رقم رحلة الطيران','Flight No.',t.flight)}${row('من','From',t.from)}${row('إلى','To',t.to)}${row('السائق','Driver',drvName(t).replace(/<[^>]+>/g,'')+(drvPhone(t)?' — '+drvPhone(t):''))+row('رقم لوحة السيارة','Plate No.',plateOf(t))}${row('ملاحظة','Note',r.note)}
 </table>
-<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px"><span>${L('توقيع المستلم','Received by')}: ____________</span><span style="text-align:center"><span class="lbl">${L('الختم','Stamp')}</span><img src="${D.settings.stamp||'stamp.png'}" alt="" class="stamp"></span>${q?`<div class="code" style="line-height:0;border:1px solid var(--b);padding:4px">${q}</div>`:''}</div></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px"><span>${L('توقيع المستلم','Received by')}: ____________</span><span style="text-align:center"><span class="lbl">${L('الختم','Stamp')}</span><img src="${D.settings.stamp||'stamp.png?v=2'}" alt="" class="stamp"></span>${q?`<div class="code" style="line-height:0;border:1px solid var(--b);padding:4px">${q}</div>`:''}</div></div>
 <div class="vc-f"><span>${L('العمليات','Operations')}: <span class="mono">${esc(D.settings.ph||'—')}</span></span><span>${L('هذا الإيصال صادر إلكترونياً','Electronically issued receipt')}</span></div></div>`}
 
 function wa(id){const t=byId('trips',id);const d=byId('drivers',t.driver);let ph=normPh(d?.phone||t.extDriver||'');
