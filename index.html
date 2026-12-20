@@ -95,11 +95,11 @@ body.ar1 .vc .en{display:none}
 </section>
 
 <section id="v-issue" class="hide">
-<div class="bar"><div style="flex:1"><h2 style="margin:0">إصدار الفاتورة — نقل وتوصيل</h2><span class="muted">أنشئ فوتشر سيارة خاصة أو باص، مع معاينة فورية ورمز تحقق QR قبل ما ترسله للعميل والسائق.</span></div><button class="btn g" onclick="buildIssue()">تفريغ الحقول</button></div>
+<div class="bar"><div style="flex:1"><h2 style="margin:0">إصدار الفاتورة — نقل وتوصيل</h2><span class="muted">أنشئ فاتورة سيارة خاصة أو باص، مع معاينة فورية ورمز تحقق QR قبل ما ترسله للعميل والسائق.</span></div><button class="btn g" onclick="buildIssue()">تفريغ الحقول</button></div>
 <div class="presets" id="iPresets"></div>
 <div id="iDone"></div>
 <div class="issue"><form id="iForm" onsubmit="return false"></form>
-<aside><div id="iPrev"></div><div class="act"><button class="btn" style="flex:1" onclick="issueVoucher()">إصدار الفوتشر وحفظه</button><button class="btn g" onclick="printHTML($('iPrev').innerHTML)">طباعة</button></div></aside></div>
+<aside><div id="iPrev"></div><div class="act"><button class="btn" style="flex:1" onclick="issueVoucher()">إصدار الفاتورة وحفظه</button><button class="btn g" onclick="printHTML($('iPrev').innerHTML)">طباعة</button></div></aside></div>
 </section>
 
 <section id="v-lists" class="hide">
@@ -159,7 +159,7 @@ body.ar1 .vc .en{display:none}
 <div class="card"><h3 style="margin-top:0">بيانات الشركة على السند</h3>
 <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><img id="sLogoPrev" alt="" style="height:70px;border:1px solid var(--b);border-radius:6px;padding:4px;display:none">
 <label class="btn g">رفع شعار الشركة<input type="file" accept="image/*" class="hide" onchange="setLogo(this)"></label><button class="btn g" type="button" onclick="D.settings.logo='';save();render()">الشعار الافتراضي</button></div>
-<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>هاتف الشركة</label><input id="sPh"></div><div><label>البريد الإلكتروني</label><input id="sEmail" dir="ltr"></div><div style="grid-column:1/-1"><label>عنوان الشركة بمصر</label><input id="sAddr" placeholder="مثال: 15 شارع ...، القاهرة، مصر"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>لغة الفوتشر والإيصال</label><select id="sLang"><option value="ar">عربي فقط</option><option value="both">عربي + إنجليزي</option></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
+<div class="grid"><div><label>اسم الشركة</label><input id="sCo"></div><div><label>هاتف الشركة</label><input id="sPh"></div><div><label>البريد الإلكتروني</label><input id="sEmail" dir="ltr"></div><div style="grid-column:1/-1"><label>عنوان الشركة بمصر</label><input id="sAddr" placeholder="مثال: 15 شارع ...، القاهرة، مصر"></div><div><label>العملة الافتراضية</label><select id="sCur"></select></div><div><label>لغة الفاتورة والإيصال</label><select id="sLang"><option value="ar">عربي فقط</option><option value="both">عربي + إنجليزي</option></select></div><div><label>تنبيه انتهاء الوثائق قبل (يوم)</label><input id="sDays" type="number"></div></div>
 <div class="act"><button class="btn" onclick="saveSettings()">حفظ</button></div></div>
 </section>
 </main>
@@ -203,7 +203,7 @@ const num=v=>+toEn(v)||0;
 const multi=t=>t.date_to&&t.date_to>t.date;
 const wdOn=(t,d)=>t.rep!=='w'||!(t.wd||[]).length||t.wd.map(String).includes(String(new Date(d+'T00:00').getDay()));
 function opDates(t){if(!multi(t))return [t.date];const o=[];let d=t.date;while(d<=t.date_to&&o.length<400){if(wdOn(t,d))o.push(d);d=addDays(d,1)}return o}
-const runTypeTxt=t=>t.rep==='w'&&multi(t)?'تشغيل أسبوعي — '+((t.wd||[]).length?t.wd.map(i=>WD[i]).join('، '):WD[new Date(t.date+'T00:00').getDay()]):multi(t)?'تشغيل يومي':'مرة واحدة';
+const runTypeTxt=t=>t.rep==='w'&&multi(t)?'تشغيل أسبوعي — '+((t.wd||[]).length?wkSort(t.wd).map(i=>WD[i]).join('، '):WD[new Date(t.date+'T00:00').getDay()]):multi(t)?'تشغيل يومي':'مرة واحدة';
 const dayCount=t=>opDates(t).length;
 const dateRange=t=>multi(t)?`${t.date} ← ${t.date_to}`:(t.date||'—');
 const onDay=(t,d)=>multi(t)?t.date<=d&&d<=t.date_to&&wdOn(t,d):t.date===d;
@@ -251,7 +251,7 @@ function tripTable(list){return tbl(['#','التاريخ','الوقت','النو
 <td>${esc(t.pax_name)}<div class="muted">${esc(t.company)} ${esc(t.phone)}</div></td><td>${t.pax||''}${t.bags?`<div class="muted">${t.bags} شنطة</div>`:''}</td>
 <td>${esc(t.flight)}</td><td>${route(t)}</td><td>${assignee(t)}</td><td>${vehLabel(t)}</td>
 <td><select onchange="setStatus('${t.id}',this.value)" style="width:auto">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===t.status?'selected':''}>${v}</option>`).join('')}</select></td>
-<td style="white-space:nowrap"><button class="btn s g" onclick="openTrip('${t.id}')">تعديل</button> <button class="btn s g" onclick="voucher('${t.id}')">فوتشر</button> <button class="btn s o" onclick="receipt('${t.id}')">إيصال</button> <button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب</button></td></tr>`))}
+<td style="white-space:nowrap"><button class="btn s g" onclick="openTrip('${t.id}')">تعديل</button> <button class="btn s g" onclick="voucher('${t.id}')">فاتورة</button> <button class="btn s o" onclick="receipt('${t.id}')">إيصال</button> <button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب</button></td></tr>`))}
 
 function setStatus(id,s){const t=byId('trips',id);t.status=s;t.log=(t.log||[]).concat({at:new Date().toLocaleString('ar'),s});save();render()}
 
@@ -281,7 +281,7 @@ ${fld('signboard','الاسم على لوحة الاستقبال',t.signboard)}
 <div class="full"><label>ملاحظات</label><textarea name="notes" rows="2">${esc(t.notes)}</textarea></div>
 </div>
 ${t.log?`<p class="muted">السجل: ${t.log.map(l=>l.at+' '+STATUS[l.s]).join(' | ')}</p>`:''}
-<div class="act">${id?`<button class="btn r" type="button" onclick="delItem('trips','${id}')">حذف</button><button class="btn g" type="button" onclick="dupTrip('${id}')">نسخ كرحلة عودة</button>${t.series?`<button class="btn g" type="button" onclick="cancelSeries('${id}')">إلغاء التشغيلات القادمة</button><button class="btn g" type="button" onclick="printSeries('${t.series}')">طباعة فوتشرات السلسلة</button>`:''}`:''}
+<div class="act">${id?`<button class="btn r" type="button" onclick="delItem('trips','${id}')">حذف</button><button class="btn g" type="button" onclick="dupTrip('${id}')">نسخ كرحلة عودة</button>${t.series?`<button class="btn g" type="button" onclick="cancelSeries('${id}')">إلغاء التشغيلات القادمة</button><button class="btn g" type="button" onclick="printSeries('${t.series}')">طباعة فواتير السلسلة</button>`:''}`:''}
 <button class="btn g" type="button" onclick="$('dlg').close()">إلغاء</button><button class="btn" type="button" onclick="saveTrip('${id||''}')">حفظ</button></div>`;
  locList();$('dlg').showModal()}
 
@@ -303,20 +303,20 @@ ${fld('date','تاريخ بداية الخدمة',t.date||today(),'date')}
 <div><label>نوع التشغيل</label><select name="rep"><option value="">مرة واحدة (يوم واحد)</option><option value="d" ${t.rep==='d'?'selected':''}>تشغيل يومي</option><option value="w" ${t.rep==='w'?'selected':''}>تشغيل أسبوعي</option></select></div>
 <div class="rep"><label>تاريخ نهاية الخدمة</label><input name="date_to" type="date" value="${esc(t.date_to)}"></div>
 <div class="rep"><label>أو اكتب عدد الأيام</label><input name="pdays" inputmode="numeric" placeholder="مثال: 5" value=""></div>
-<div class="repw full"><label>أيام التشغيل في الأسبوع</label><div>${WD.map((d,i)=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-inline-end:12px;color:var(--t)"><input type="checkbox" name="wd" value="${i}" style="width:auto" ${(t.wd||[]).includes(String(i))?'checked':''}>${d}</label>`).join('')}</div></div>
+<div class="repw full"><label>أيام التشغيل في الأسبوع</label><div>${WK.map(i=>[WD[i],i]).map(([d,i])=>`<label style="display:inline-flex;gap:4px;align-items:center;margin-inline-end:12px;color:var(--t)"><input type="checkbox" name="wd" value="${i}" style="width:auto" ${(t.wd||[]).includes(String(i))?'checked':''}>${d}</label>`).join('')}</div></div>
 <div class="full"><span id="iRepInfo" class="chip ok" style="font-size:14px"></span></div>
 ${fld('time','وقت التشغيل',t.time,'time')}<div><label>أوقات إضافية في نفس اليوم</label><input name="times" dir="ltr" placeholder="مثال: 14:00، 20:00" value="${esc(t.times)}"></div>
 ${fld('from','نقطة الانطلاق',t.from,'text','class="full"')}${fld('to','الوجهة النهائية',t.to,'text','class="full"')}${fld('flight','رقم الرحلة / المرجع',t.flight)}
 </div></div>
 <div class="card"><div class="bar" style="justify-content:space-between"><h3 style="margin:0">3. العميل والتشغيل</h3><span id="iChk"></span></div><div class="grid">
 ${fld('pax_name','اسم المسافر / المجموعة',t.pax_name)}${fld('ref','رقم الحجز',t.ref)}
-${fld('extDriver','اسم السائق وجواله',t.extDriver)}${fld('plate','رقم لوحة السيارة',t.plate)}${fld('price','إجمالي الفوتشر',t.price,'number')}${curSel(t.cur)}${fld('cost','التكلفة',t.cost,'number')}
+${fld('extDriver','اسم السائق وجواله',t.extDriver)}${fld('plate','رقم لوحة السيارة',t.plate)}${fld('price','إجمالي الفاتورة',t.price,'number')}${curSel(t.cur)}${fld('cost','التكلفة',t.cost,'number')}
 ${fld('notes','تعليمات الاستقبال والملاحظات',t.notes,'text','class="full"')}</div></div>`;
  $('iForm').oninput=$('iForm').onchange=syncIssue;locList();renderProg();setMode(IM,t.vtype)}
 function setMode(m,vt){const cur=vt||$('iVt').value;IM=m;$('mCar').classList.toggle('on',m==='car');$('mBus').classList.toggle('on',m==='bus');
  const l=m==='bus'?BUSES:CARS;$('iVt').innerHTML=l.map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
  document.querySelectorAll('#iForm .bus').forEach(e=>e.style.display=m==='bus'?'':'none');document.querySelectorAll('#iForm .car').forEach(e=>e.style.display=m==='car'?'':'none');syncIssue()}
-const WD=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const WD=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],WK=[6,0,1,2,3,4,5],wkSort=a=>a.slice().sort((x,y)=>WK.indexOf(+x)-WK.indexOf(+y));
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function repDates(f){if(!f.rep||!f.until||f.until<f.date)return [f.date];const out=[],d=new Date(f.date+'T00:00'),end=new Date(f.until+'T00:00');
  const days=f.rep==='w'?(f.wd.length?f.wd.map(Number):[d.getDay()]):null;
@@ -340,10 +340,10 @@ function syncIssue(){const f=issueData();
  const c=D.trips.filter(x=>x.date===f.date&&f.time&&x.time&&!['canc','done','ns'].includes(x.status)&&Math.abs(toMin(x.time)-toMin(f.time))<90&&((f.driver&&x.driver===f.driver)||(f.vehicle&&x.vehicle===f.vehicle)));
  const v=byId('vehicles',f.vehicle),over=v&&num(f.pax)>num(v.cap);
  $('iChk').innerHTML=f.driver&&f.supplier?'<span class="chip bad">اختر سائق الشركة أو مورد خارجي، مو الاثنين</span>':c.length?`<span class="chip bad">تعارض مع رحلة #${c[0].no} الساعة ${c[0].time}</span>`:over?`<span class="chip bad">الركاب أكثر من سعة المركبة (${v.cap})</span>`:(f.driver||f.supplier||f.extDriver)?'<span class="chip ok">تم تحديد السائق</span>':'<span class="chip w">ما تم تعيين سائق بعد</span>';
- if(!num(f.price))$('iChk').innerHTML+=' <span class="chip bad">ما تم إدخال قيمة الفوتشر</span>';
+ if(!num(f.price))$('iChk').innerHTML+=' <span class="chip bad">ما تم إدخال قيمة الفاتورة</span>';
  $('iPrev').innerHTML=voucherCard({...f,vch:nextV()},true)}
 function issueVoucher(){const f=issueData();if(!f.typeTxt){alert('اكتب أو اختر نوع الخدمة');return}if(!f.type)f.type=typeKey(f.typeTxt,1);delete f.typeTxt;
- if(!num(f.price)&&!confirm('قيمة الفوتشر فاضية أو صفر. تبي تصدره كذا؟'))return;
+ if(!num(f.price)&&!confirm('قيمة الفاتورة فاضية أو صفر. تبي تصدره كذا؟'))return;
  if(f.date_to&&f.date_to<f.date){alert('تاريخ (إلى) لازم يكون بعد تاريخ (من)');return}
  if(!f.pax_name||!f.date||!f.from||!f.to){alert('اسم العميل والتاريخ ونقطة الانطلاق والوجهة مطلوبة');return}
  if(f.driver&&f.supplier){alert('اختر سائق الشركة أو مورد خارجي، مو الاثنين');return}
@@ -352,12 +352,12 @@ function issueVoucher(){const f=issueData();if(!f.typeTxt){alert('اكتب أو 
  const made=[(()=>{const t={...base,vch:nextV(),id:uid(),no:++D.seq,created:new Date().toISOString(),log:[{at:new Date().toLocaleString('ar'),s:base.status}]};D.vseq=(D.vseq||0)+1;D.trips.push(t);return t})()];
  const t=made[0];save();render();
  buildIssue({mode:IM});$('iPrev').innerHTML=voucherCard(t);
- $('iDone').innerHTML=`<div class="alert" style="background:#e6f9ec;border-color:#006d30;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${made.length>1?`تم إنشاء ${made.length} تشغيلة ${t.repLabel} من ${made[0].date} إلى ${made[made.length-1].date} — الفوتشرات <span class="mono">${made[0].vch}</span> إلى <span class="mono">${made[made.length-1].vch}</span>`:`تم إصدار الفوتشر <span class="mono">${t.vch}</span> وحفظه في الرحلات (رحلة #${t.no})`}</b>
-${made.length>1?`<button class="btn s" onclick="printSeries('${series}')">طباعة كل الفوتشرات</button>`:''}<button class="btn s" onclick="voucher('${t.id}')">طباعة / PDF</button><button class="btn s o" onclick="receipt('${t.id}')">إيصال استلام</button><button class="btn s" style="background:#25d366" onclick="waClient('${t.id}')">واتساب للعميل</button><button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب للسائق</button><button class="btn s g" onclick="$('iDone').innerHTML='';syncIssue()">فوتشر جديد</button></div>`}
+ $('iDone').innerHTML=`<div class="alert" style="background:#e6f9ec;border-color:#006d30;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${made.length>1?`تم إنشاء ${made.length} تشغيلة ${t.repLabel} من ${made[0].date} إلى ${made[made.length-1].date} — الفواتير <span class="mono">${made[0].vch}</span> إلى <span class="mono">${made[made.length-1].vch}</span>`:`تم إصدار الفاتورة <span class="mono">${t.vch}</span> وحفظه في الرحلات (رحلة #${t.no})`}</b>
+${made.length>1?`<button class="btn s" onclick="printSeries('${series}')">طباعة كل الفواتير</button>`:''}<button class="btn s" onclick="voucher('${t.id}')">طباعة / PDF</button><button class="btn s o" onclick="receipt('${t.id}')">إيصال استلام</button><button class="btn s" style="background:#25d366" onclick="waClient('${t.id}')">واتساب للعميل</button><button class="btn s" style="background:#25d366" onclick="wa('${t.id}')">واتساب للسائق</button><button class="btn s g" onclick="$('iDone').innerHTML='';syncIssue()">فاتورة جديدة</button></div>`}
 function qr(t){if(!window.qrcode)return '<span class="muted">QR</span>';const q=qrcode(0,'M');q.addData(`${t.vch}|${t.date}|${t.time||''}|PAX ${t.pax||0}|${money(t.price,t.cur)}`);q.make();return q.createSvgTag(2,0)}
 function voucherCard(t,prev){const bus=t.mode?t.mode==='bus':BUSES.includes(t.vtype),ri=runInfo(t),runType=ri.type;
  const vr=(a,e,v,c='')=>`<tr><td class="vl">${L(a,e)}</td><td><b class="${c}">${v}</b></td></tr>`;
- return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فوتشر خدمة نقل معتمد','Transfer Service Voucher')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2>${coInfo()}</div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر'+(EN()?' • Issued':'')}</span></div></div>
+ return `<div class="vc"><div class="vc-h"><div style="display:flex;gap:10px;align-items:center">${logoTag()}<div><small>${L('فاتورة خدمة نقل معتمدة','Transfer Service Invoice')}</small><h2>${esc(D.settings.co)}<span class="en">Imagine Travel Egypt</span></h2>${coInfo()}</div></div><div style="text-align:left"><div class="mono">${t.vch}</div><span class="chip ${prev?'w':'ok'}">${prev?'معاينة قبل الإصدار':'صادر'+(EN()?' • Issued':'')}</span></div></div>
 <div class="vc-b"><table class="vt vh">
 ${vr('تاريخ بداية الخدمة','Service Start',esc(ri.s),'mono big')}
 ${vr('نوع التشغيل','Operation',esc(runType))}
@@ -385,7 +385,7 @@ function cancelSeries(id){const t=byId('trips',id),l=seriesTrips(t.series).filte
  if(!confirm(`إلغاء ${l.length} تشغيلة من هذه السلسلة (من ${t.date} وما بعده)؟`))return;l.forEach(x=>{x.status='canc';x.log=(x.log||[]).concat({at:new Date().toLocaleString('ar'),s:'canc'})});save();$('dlg').close();render()}
 function waTo(ph,msg){ph=normPh(ph);if(!ph){alert('ما فيه رقم جوال');return}window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(msg))}
 function waClient(id){const t=byId('trips',id);const d=byId('drivers',t.driver);
- waTo(t.phone,`${D.settings.co}\nفوتشر نقل رقم ${t.vch||t.no}\n${TYPES[t.type]} - ${t.date} الساعة ${t.time||''}\nمن: ${t.from}\nإلى: ${t.to}\nالمركبة: ${t.vtype||''}${d?`\nالسائق: ${d.name} ${d.phone||''}`:t.extDriver?`\nالسائق: ${t.extDriver}`:''}${t.notes?`\n${t.notes}`:''}\nللتواصل: ${D.settings.ph||''}`)}
+ waTo(t.phone,`${D.settings.co}\nفاتورة نقل رقم ${t.vch||t.no}\n${TYPES[t.type]} - ${t.date} الساعة ${t.time||''}\nمن: ${t.from}\nإلى: ${t.to}\nالمركبة: ${t.vtype||''}${d?`\nالسائق: ${d.name} ${d.phone||''}`:t.extDriver?`\nالسائق: ${t.extDriver}`:''}${t.notes?`\n${t.notes}`:''}\nللتواصل: ${D.settings.ph||''}`)}
 function saveTrip(id){const f=formData();if(!f.pax_name||!f.date){alert('اسم العميل والتاريخ مطلوبة');return}if(f.date_to&&f.date_to<f.date){alert('تاريخ (إلى) لازم يكون بعد تاريخ (من)');return}
  if(f.supplier&&f.driver){alert('اختر سائق الشركة أو مورد خارجي، مو الاثنين');return}
  if(f.vehicle&&f.pax){const v=byId('vehicles',f.vehicle);if(v&&num(f.pax)>num(v.cap)&&!confirm(`عدد الركاب (${f.pax}) أكبر من سعة المركبة (${v.cap}). متابعة؟`))return}
@@ -438,7 +438,7 @@ function saveRcpt(id){const t=byId('trips',id),f=formData();if(!num(f.amt)){aler
  if(!t.vch){t.vch=nextV();D.vseq=(D.vseq||0)+1}
  D.rseq=(D.rseq||0)+1;t.rcpt={no:'RCT-'+new Date().getFullYear()+'-'+String(D.rseq).padStart(4,'0'),amt:num(f.amt),cur:f.cur,method:f.method,tref:f.tref,from:f.from_name,note:f.rnote,at:new Date().toLocaleString('en-GB',{hour12:false}).slice(0,17)};
  t.paid=f.method.startsWith('آجل')?'credit':'yes';save();$('dlg').close();render();printHTML(rcptCard(t))}
-function runInfo(t){if(t.series){const l=seriesTrips(t.series).filter(x=>x.status!=='canc');const ds=l.map(x=>x.date);const days=[...new Set(ds.map(d=>new Date(d+'T00:00').getDay()))].sort().map(i=>WD[i]);
+function runInfo(t){if(t.series){const l=seriesTrips(t.series).filter(x=>x.status!=='canc');const ds=l.map(x=>x.date);const days=[...new Set(ds.map(d=>new Date(d+'T00:00').getDay()))].sort((x,y)=>WK.indexOf(x)-WK.indexOf(y)).map(i=>WD[i]);
  return {type:(t.repLabel||'تشغيل')+' — '+((t.repLabel||'').startsWith('يومي')?'كل يوم':days.join('، ')),s:ds[0]||t.date,e:ds[ds.length-1]||t.date,days:`${t.repLabel||''} — ${(t.repLabel||'').startsWith('يومي')?'كل يوم':days.join('، ')} (${l.length} تشغيلة${EN()?' / runs':''})`}}
  const n=dayCount(t);return {s:t.date,e:multi(t)?t.date_to:t.date,days:`${n} ${n>1&&n<11?'أيام':'يوم'}${EN()?' / '+n+' day(s)':''}`,type:runTypeTxt(t)}}
 const coInfo=()=>{const S=D.settings,x=[S.addr?esc(S.addr):'',S.ph?L('هاتف','Tel')+': <span class="mono">'+esc(S.ph)+'</span>':'',S.email?'<span class="mono">'+esc(S.email)+'</span>':''].filter(Boolean);return x.length?`<div class="coinfo">${x.join(' • ')}</div>`:''};
@@ -452,7 +452,7 @@ function rcptCard(t){const r=t.rcpt,bus=t.mode?t.mode==='bus':BUSES.includes(t.v
 ${datesBox(t)}
 ${progTbl(t)}
 <b>${L('بيانات خدمة النقل','Service details')}</b><table class="vt">
-${row('نوع الخدمة','Service',TYPES[t.type]+(EN()?' / '+(TYPES_EN[t.type]||''):''))}${row('رقم الفوتشر / الرحلة','Voucher / Trip No.',(t.vch||'')+' / #'+t.no)}${row('اسم المسافر / المجموعة','Guest / Group',t.pax_name)}${row('جوال العميل','Mobile',t.phone)}${row('الشركة / رقم الحجز','Agency / Booking Ref.',[t.company,t.ref].filter(Boolean).join(' / '))}
+${row('نوع الخدمة','Service',TYPES[t.type]+(EN()?' / '+(TYPES_EN[t.type]||''):''))}${row('رقم الفاتورة / الرحلة','Voucher / Trip No.',(t.vch||'')+' / #'+t.no)}${row('اسم المسافر / المجموعة','Guest / Group',t.pax_name)}${row('جوال العميل','Mobile',t.phone)}${row('الشركة / رقم الحجز','Agency / Booking Ref.',[t.company,t.ref].filter(Boolean).join(' / '))}
 ${row('المركبة','Vehicle',(bus?'باص':'سيارة')+' — '+(t.vtype||'')+(t.scope?' — '+t.scope:''))}${row('عدد الركاب / الحقائب','PAX / Bags',(t.pax||0)+(t.bags?' / '+t.bags:''))}
 ${row('وقت التشغيل','Time',t.time)}${row('رقم رحلة الطيران','Flight No.',t.flight)}${row('من','From',t.from)}${row('إلى','To',t.to)}${row('السائق','Driver',drvName(t).replace(/<[^>]+>/g,'')+(drvPhone(t)?' — '+drvPhone(t):''))+row('رقم لوحة السيارة','Plate No.',plateOf(t))}${row('ملاحظة','Note',r.note)}
 </table>
@@ -488,7 +488,7 @@ function defLists(){return {types:Object.keys(DEF_TYPES).map(k=>({k,ar:DEF_TYPES
 function applyLists(){TYPES={};TYPES_EN={};D.lists.types.forEach(x=>{TYPES[x.k]=x.ar;TYPES_EN[x.k]=x.en||x.ar});CARS=D.lists.cars;BUSES=D.lists.buses;VTYPES=[...CARS,...BUSES];
  $('typesDl').innerHTML=D.lists.types.filter(x=>!x.hide).map(x=>`<option value="${esc(x.ar)}">`).join('');$('fy').innerHTML='<option value="">كل الأنواع</option>'+D.lists.types.map(x=>`<option value="${x.k}">${esc(x.ar)}</option>`).join('')}
 const visTypes=v=>Object.fromEntries(D.lists.types.filter(x=>!x.hide||x.k===v).map(x=>[x.k,x.ar]));
-function renderTypes(){$('lTypes').innerHTML=tbl(['الاسم بالعربي','الاسم بالإنجليزي (يطلع في الفوتشر)','عدد الرحلات',''],D.lists.types.map((x,i)=>`<tr${x.hide?' style="opacity:.5"':''}><td><input data-i="${i}" data-f="ar" value="${esc(x.ar)}"></td><td><input data-i="${i}" data-f="en" dir="ltr" value="${esc(x.en)}"></td><td>${D.trips.filter(t=>t.type===x.k).length}</td><td><button class="btn s g" onclick="togType(${i})">${x.hide?'إظهار':'إخفاء'}</button></td></tr>`))}
+function renderTypes(){$('lTypes').innerHTML=tbl(['الاسم بالعربي','الاسم بالإنجليزي (يطلع في الفاتورة)','عدد الرحلات',''],D.lists.types.map((x,i)=>`<tr${x.hide?' style="opacity:.5"':''}><td><input data-i="${i}" data-f="ar" value="${esc(x.ar)}"></td><td><input data-i="${i}" data-f="en" dir="ltr" value="${esc(x.en)}"></td><td>${D.trips.filter(t=>t.type===x.k).length}</td><td><button class="btn s g" onclick="togType(${i})">${x.hide?'إظهار':'إخفاء'}</button></td></tr>`))}
 function renderLists(){renderTypes();$('lLocs').value=D.lists.locs.join('\n');$('lCars').value=D.lists.cars.join('\n');$('lBuses').value=D.lists.buses.join('\n')}
 function collectTypes(){document.querySelectorAll('#lTypes input').forEach(i=>D.lists.types[i.dataset.i][i.dataset.f]=i.value.trim())}
 function addType(){collectTypes();D.lists.types.push({k:'c'+uid(),ar:'',en:''});renderTypes();const ins=$('lTypes').querySelectorAll('input[data-f=ar]');ins[ins.length-1].focus()}
