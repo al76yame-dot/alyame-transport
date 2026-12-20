@@ -191,7 +191,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toISOString().slice(0,10);
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
-const num=v=>+v||0;
+const toEn=v=>String(v??'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,'.').replace(/[,،٬\s]/g,'');
+const num=v=>+toEn(v)||0;
 const byId=(col,id)=>D[col].find(x=>x.id===id);
 const st=s=>`<span class="st st-${s}">${STATUS[s]||s}</span>`;
 const tbl=(h,rows)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${h.length}" class="muted">لا توجد بيانات</td></tr>`}</tbody></table>`;
@@ -240,7 +241,8 @@ function renderTrips(){const q=$('fq').value.trim().toLowerCase(),f=$('ff').valu
  $('tripsTbl').innerHTML=tripTable(l)}
 
 function opts(col,sel,lab){return `<option value="">—</option>`+D[col].filter(x=>x.active!=='0'||x.id===sel).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(lab(x))}</option>`).join('')}
-function fld(n,l,v,type='text',extra=''){return `<div ${extra}><label>${l}</label><input name="${n}" type="${type}" value="${esc(v)}"></div>`}
+function fld(n,l,v,type='text',extra=''){const nb=type==='number';return `<div ${extra}><label>${l}</label><input name="${n}" type="${nb?'text':type}" ${nb?'inputmode="decimal" dir="ltr" data-num="1"':''} value="${esc(v)}"></div>`}
+document.addEventListener('change',e=>{if(e.target.dataset?.num){const v=e.target.value.trim();e.target.value=v?String(num(v)):''}},true);
 function sel(n,l,o,v){return `<div><label>${l}</label><select name="${n}">${Object.entries(o).map(([k,x])=>`<option value="${k}" ${k===v?'selected':''}>${x}</option>`).join('')}</select></div>`}
 
 function openTrip(id){const t=id?byId('trips',id):{type:'arr',status:'new',date:today(),pax:1,currency:'SAR'};
@@ -310,8 +312,10 @@ function syncIssue(){const f=issueData();
  const c=D.trips.filter(x=>x.date===f.date&&f.time&&x.time&&!['canc','done','ns'].includes(x.status)&&Math.abs(toMin(x.time)-toMin(f.time))<90&&((f.driver&&x.driver===f.driver)||(f.vehicle&&x.vehicle===f.vehicle)));
  const v=byId('vehicles',f.vehicle),over=v&&num(f.pax)>num(v.cap);
  $('iChk').innerHTML=f.driver&&f.supplier?'<span class="chip bad">اختر سائق الشركة أو مورد خارجي، مو الاثنين</span>':c.length?`<span class="chip bad">تعارض مع رحلة #${c[0].no} الساعة ${c[0].time}</span>`:over?`<span class="chip bad">الركاب أكثر من سعة المركبة (${v.cap})</span>`:(f.driver||f.supplier)?'<span class="chip ok">المركبة متاحة • لا يوجد تعارض</span>':'<span class="chip w">ما تم تعيين سائق بعد</span>';
+ if(!num(f.price))$('iChk').innerHTML+=' <span class="chip bad">ما تم إدخال قيمة الفوتشر</span>';
  $('iPrev').innerHTML=voucherCard({...f,vch:nextV()},true)}
 function issueVoucher(){const f=issueData();
+ if(!num(f.price)&&!confirm('قيمة الفوتشر فاضية أو صفر. تبي تصدره كذا؟'))return;
  if(!f.pax_name||!f.date||!f.from||!f.to){alert('اسم العميل والتاريخ ونقطة الانطلاق والوجهة مطلوبة');return}
  if(f.driver&&f.supplier){alert('اختر سائق الشركة أو مورد خارجي، مو الاثنين');return}
  if(f.rep&&!f.until){alert('حدد تاريخ نهاية التكرار');return}
